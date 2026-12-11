@@ -5,7 +5,8 @@
 //   { op: "delete", id }           elimina una prenotazione
 //   { op: "purge", before: "YYYY-MM-DD" }  elimina quelle con data precedente
 //   { op: "clear" }                elimina tutte
-import { json, getRole, isOwner } from "../_lib/common.js";
+import { json, getRole, isOwner, readJson, serverError } from "../_lib/common.js";
+import { syncRubrica } from "../_lib/rubrica.js";
 
 const KEY = "bookings";
 
@@ -14,7 +15,8 @@ export async function onRequestPost({ request, env }) {
   if (!role) return json({ error: "Non autorizzato" }, 401);
   if (!isOwner(role)) return json({ error: "Accesso riservato al titolare" }, 403);
   const kv = env.HAIREVOLUTION_KV;
-  const body = await request.json().catch(() => ({}));
+  if (!kv) return json({ error: "Configurazione del server incompleta" }, 500);
+  const body = (await readJson(request)) || {};
   const read = async () => { const d = await kv.get(KEY, { type: "json" }); return Array.isArray(d) ? d : []; };
 
   const apply = (list) => {
@@ -27,6 +29,17 @@ export async function onRequestPost({ request, env }) {
     if (body.op === "clear") return [];
     return null;
   };
+
+  // Prima di cancellare, salva i nomi in rubrica
+  if (["delete", "purge", "clear"].includes(body.op)) {
+    const all = await read(), next = apply(all);
+    if (next) {
+      // Le prenotazioni eliminate dal titolare non contano più come visite (passate o future).
+      // Il nome resta in rubrica: il sync lo salva prima che la prenotazione venga tolta.
+      const kept = new Set(next.map((b) => b.id));
+      await syncRubrica(kv, all.filter((b) => !kept.has(b.id)).map((b) => b.id));
+    }
+  }
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const updated = apply(await read());

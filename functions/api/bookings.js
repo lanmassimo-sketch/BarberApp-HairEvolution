@@ -11,7 +11,7 @@
 // Richiede un binding KV chiamato HAIREVOLUTION_KV nelle impostazioni
 // del progetto Cloudflare Pages (Settings > Functions > KV namespace bindings).
 
-import { getRole, isOwner, phoneKey } from "../_lib/common.js";
+import { getRole, isOwner, phoneKey, sleep } from "../_lib/common.js";
 import { validateBooking, overlaps, todayRome } from "../_lib/shop.js";
 
 const KV_KEY = "bookings";
@@ -67,6 +67,11 @@ export async function onRequest(context){
       if(v.error){
         return new Response(JSON.stringify({ error: v.error }), { status: 400, headers });
       }
+      const settings = await kv.get("breaks", { type: "json" });
+      const sold = (settings && settings.soldOut) || [];
+      if(sold.includes(v.value.date) || sold.includes(v.value.date + "|" + (v.start < 13 * 60 ? "m" : "p"))){
+        return new Response(JSON.stringify({ error: "Tutto esaurito in questa fascia. Scegli un altro orario o un'altra data." }), { status: 409, headers });
+      }
       const booking = {
         id: "bk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
         ...v.value,
@@ -87,11 +92,18 @@ export async function onRequest(context){
         }
         bookings.push(booking);
         await writeBookings(kv, bookings);
-        const check = await readBookings(kv);
+        // Doppia verifica a distanza di un attimo: riduce il rischio che una scrittura
+        // simultanea di un'altra richiesta cancelli questa prenotazione dopo la conferma.
+        await sleep(40);
+        let check = await readBookings(kv);
         if(check.some((x) => x.id === booking.id)){
-          return new Response(JSON.stringify({ booking, bookings: isOwner(role) ? check : busyOnly(check) }), { status: 201, headers });
+          await sleep(60);
+          check = await readBookings(kv);
+          if(check.some((x) => x.id === booking.id)){
+            return new Response(JSON.stringify({ booking, bookings: isOwner(role) ? check : busyOnly(check) }), { status: 201, headers });
+          }
         }
-        await new Promise((r) => setTimeout(r, 30 + Math.random() * 120));
+        await sleep(30 + Math.random() * 120);
       }
       return new Response(JSON.stringify({ error: "Server occupato, riprova tra un istante." }), { status: 503, headers });
     }
@@ -103,6 +115,7 @@ export async function onRequest(context){
     return new Response(JSON.stringify({ error: "Metodo non supportato" }), { status: 405, headers });
 
   } catch(err){
-    return new Response(JSON.stringify({ error: "Errore interno", details: String(err) }), { status: 500, headers });
+    console.error(err);
+    return new Response(JSON.stringify({ error: "Errore interno, riprova tra poco." }), { status: 500, headers });
   }
 }

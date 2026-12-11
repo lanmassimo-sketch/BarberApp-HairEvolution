@@ -9,7 +9,7 @@
 // Richiede lo stesso binding KV usato da bookings.js: HAIREVOLUTION_KV
 // (Settings > Functions > KV namespace bindings).
 
-import { getRole, isOwner } from "../_lib/common.js";
+import { getRole, isOwner, readJson } from "../_lib/common.js";
 
 const KV_KEY = "breaks";
 
@@ -17,7 +17,31 @@ const DEFAULT_BREAKS = {
   morning: { enabled: false, start: "12:00", end: "12:15" },
   afternoon: { enabled: false, start: "17:00", end: "17:15" },
   vacation: { enabled: false, start: "", end: "" },
+  loyaltyVisits: 10,
 };
+
+// Controlla e pulisce le pause ricevute: orari HH:MM, date YYYY-MM-DD, elenco "tutto esaurito" limitato.
+function cleanBreaks(b){
+  if(!b || typeof b !== "object" || Array.isArray(b)) return null;
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/, day = /^\d{4}-\d{2}-\d{2}$/;
+  const part = (x, def) => ({
+    enabled: !!x && x.enabled === true,
+    start: x && time.test(x.start) ? x.start : def.start,
+    end: x && time.test(x.end) ? x.end : def.end,
+  });
+  const v = b.vacation || {};
+  const out = {
+    morning: part(b.morning, DEFAULT_BREAKS.morning),
+    afternoon: part(b.afternoon, DEFAULT_BREAKS.afternoon),
+    vacation: { enabled: v.enabled === true, start: day.test(v.start) ? v.start : "", end: day.test(v.end) ? v.end : "" },
+  };
+  const lv = Number(b.loyaltyVisits);
+  out.loyaltyVisits = Number.isInteger(lv) && lv >= 2 && lv <= 50 ? lv : 10;
+  if(Array.isArray(b.soldOut)){
+    out.soldOut = b.soldOut.filter((k) => typeof k === "string" && /^\d{4}-\d{2}-\d{2}(\|[mp])?$/.test(k)).slice(0, 400);
+  }
+  return out;
+}
 
 function corsHeaders(){
   return {
@@ -56,8 +80,11 @@ export async function onRequest(context){
       if(!isOwner(role)){
         return new Response(JSON.stringify({ error: "Accesso riservato al titolare" }), { status: 403, headers });
       }
-      const body = await request.json();
-      const breaks = body && body.breaks ? body.breaks : DEFAULT_BREAKS;
+      const body = await readJson(request);
+      const breaks = cleanBreaks(body && body.breaks);
+      if(!breaks){
+        return new Response(JSON.stringify({ error: "Dati pause non validi" }), { status: 400, headers });
+      }
       await kv.put(KV_KEY, JSON.stringify(breaks));
       return new Response(JSON.stringify({ breaks }), { status: 200, headers });
     }
@@ -65,6 +92,7 @@ export async function onRequest(context){
     return new Response(JSON.stringify({ error: "Metodo non supportato" }), { status: 405, headers });
 
   } catch(err){
-    return new Response(JSON.stringify({ error: "Errore interno", details: String(err) }), { status: 500, headers });
+    console.error(err);
+    return new Response(JSON.stringify({ error: "Errore interno, riprova tra poco." }), { status: 500, headers });
   }
 }

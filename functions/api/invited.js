@@ -9,7 +9,7 @@
 // Richiede lo stesso binding KV usato da bookings.js: HAIREVOLUTION_KV
 // (Settings > Functions > KV namespace bindings).
 
-import { getRole, isOwner } from "../_lib/common.js";
+import { getRole, isOwner, readJson } from "../_lib/common.js";
 
 const KV_KEY = "invited";
 
@@ -50,8 +50,16 @@ export async function onRequest(context){
     }
 
     if(request.method === "PUT"){
-      const body = await request.json();
-      const invited = body && body.invited ? body.invited : {};
+      const body = await readJson(request);
+      const src = body && body.invited;
+      if(!src || typeof src !== "object" || Array.isArray(src)){
+        return new Response(JSON.stringify({ error: "Dati inviti non validi" }), { status: 400, headers });
+      }
+      // Solo telefono -> data/testo breve; massimo 3000 voci.
+      const invited = {};
+      for(const [k, v] of Object.entries(src).slice(0, 3000)){
+        if(k.length <= 40 && (typeof v === "string" || typeof v === "number")) invited[k] = typeof v === "string" ? v.slice(0, 40) : v;
+      }
       await kv.put(KV_KEY, JSON.stringify(invited));
       return new Response(JSON.stringify({ invited }), { status: 200, headers });
     }
@@ -59,6 +67,7 @@ export async function onRequest(context){
     return new Response(JSON.stringify({ error: "Metodo non supportato" }), { status: 405, headers });
 
   } catch(err){
-    return new Response(JSON.stringify({ error: "Errore interno", details: String(err) }), { status: 500, headers });
+    console.error(err);
+    return new Response(JSON.stringify({ error: "Errore interno, riprova tra poco." }), { status: 500, headers });
   }
 }

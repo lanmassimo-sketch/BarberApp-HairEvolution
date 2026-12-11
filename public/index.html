@@ -895,6 +895,11 @@
 
 <script>
 /* ================= DATA ================= */
+// Fedeltà: soglia di visite oltre cui il titolare può avvisare il cliente (il premio lo decide il titolare).
+// Default 10; il titolare la cambia dalla Rubrica Clienti e viene salvata con le impostazioni condivise.
+const LOYALTY_DEFAULT = 10;
+function loyaltyVisits(){ const n = Number(state.breaks && state.breaks.loyaltyVisits); return n >= 2 && n <= 50 ? Math.round(n) : LOYALTY_DEFAULT; }
+
 const SHOP = {
   name: "HairEvolution",
   slogan: "l'artigiano dei capelli",
@@ -943,11 +948,11 @@ const PRIVACY = {
   email: "[email di contatto]",
   sviluppatore: "[nome dello sviluppatore]",
   conservazioneMesi: 12,
-  aggiornata: "01/10/2026"
+  aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.7";
-const APP_VERSION_DATE = "10/11/2026";
+const APP_VERSION = "2.14";
+const APP_VERSION_DATE = "10/12/2026";
 
 const APP_SUMMARY = [
   { title:"Controlli e aggiornamento", text:"Il server controlla ogni prenotazione (data, orario, servizio, nome, telefono) e rifiuta quelle sovrapposte: se due clienti scelgono lo stesso orario, il secondo riceve un avviso e deve sceglierne un altro. Le modifiche del titolare agiscono sull'elenco aggiornato e non cancellano prenotazioni nuove. La dashboard del titolare si aggiorna da sola ogni minuto." },
@@ -961,10 +966,33 @@ const APP_SUMMARY = [
   { title:"Alla conferma", text:"Servizio e orario selezionati si azzerano automaticamente dopo ogni prenotazione, così non restano agganciati al tentativo successivo." },
   { title:"WhatsApp", text:"Il pulsante di conferma apre una chat WhatsApp reale verso il numero del titolare — l'invio resta manuale, nessun messaggio parte da solo." },
   { title:"Disdetta della prenotazione", text:"Il cliente può disdire da solo dalla schermata di prenotazione, toccando \"Devi disdire una prenotazione?\": inserisce il numero di telefono usato, vede le sue prenotazioni future e ne annulla una dopo una conferma. È consentito fino a 1 ora prima dell'appuntamento; oltre, l'app invita a chiamare il negozio. Lo slot torna subito libero." },
-  { title:"Limiti attuali (beta)", text:"Le prenotazioni non sono salvate in modo permanente e si azzerano ricaricando la pagina. Nessuna notifica automatica è ancora attiva." },
+  { title:"Tutto esaurito", text:"Solo Titolare: calendario mensile con M (mattina) e P (pomeriggio) per bloccare le nuove prenotazioni di una fascia. Le prenotazioni già fatte restano valide. Il blocco è controllato anche dal server." },
+  { title:"Aggiorna app", text:"Il tasto tra Cliente e Titolare carica l'eventuale nuova versione, altrimenti aggiorna i dati." },
+  { title:"Limiti attuali", text:"Nessuna notifica automatica: WhatsApp e promemoria si inviano a mano. Festività, ferie e pause sono controllate dall'app, non dal server." },
 ];
 
 const CHANGELOG = [
+  { version:"2.14", date:"10/12/2026",
+    summary:"Controllo completo e correzioni: pause, prenotazioni simultanee, privacy e sicurezza.",
+    changes:["Le pause bloccano ogni servizio che le attraversa, non solo quello che inizia durante la pausa","Disdette, rubrica e cancellazione cliente non fanno più perdere prenotazioni arrivate nello stesso istante","Fedeltà: in rubrica, dopo la soglia (default 10, regolabile dal titolare) compare il tasto \"Avvisa\" (WhatsApp, solo con consenso) con messaggio generico e data dell'avviso; Prenotazioni più vecchie di 12 mesi cancellate in automatico; la rubrica clienti non scade mai e si elimina solo a mano","Chi cerca un numero per disdire vede solo nome abbreviato; limite di tentativi anche sulla disdetta","Le visite in rubrica contano solo gli appuntamenti già avvenuti (anche per i clienti appena prenotati, che prima contavano le prenotazioni future); eliminare una prenotazione dal titolare toglie anche la visita, il nome resta","Server: dati ricevuti controllati, nessun dettaglio tecnico negli errori, data di oggi sempre in ora di Roma","App aperta oltre la mezzanotte: i giorni si aggiornano da soli"]},
+  { version:"2.13", date:"10/12/2026",
+    summary:"La rubrica è salvata a parte: cancellando le prenotazioni i nomi restano. Ogni cliente si può eliminare; la rubrica non scade mai da sola.",
+    changes:["Rubrica permanente sul server","Tasto elimina cliente","Nessuna scadenza automatica della rubrica","Informativa privacy aggiornata"]},
+  { version:"2.12", date:"08/12/2026",
+    summary:"Tutto esaurito con calendario mensile, mattina e pomeriggio separati",
+    changes:["Calendario mensile nella vista Titolare","Blocco separato di mattina e pomeriggio, anche sul server"]},
+  { version:"2.11", date:"08/12/2026",
+    summary:"Titolare: tasto Tutto esaurito per singolo giorno",
+    changes:["I clienti vedono il giorno come esaurito","Il server rifiuta nuove prenotazioni in quel giorno"]},
+  { version:"2.10", date:"08/12/2026",
+    summary:"Tasto Aggiorna app spostato tra Cliente e Titolare",
+    changes:["Il tasto è ora in alto, al centro"]},
+  { version:"2.9", date:"08/12/2026",
+    summary:"Tasto Aggiorna app in fondo alla pagina",
+    changes:["Ricarica l'app se c'è una nuova versione, altrimenti aggiorna i dati"]},
+  { version:"2.8", date:"08/12/2026",
+    summary:"Correzioni a WhatsApp, errori di salvataggio, privacy, ferie e sovrapposizioni",
+    changes:["Corretti i numeri che iniziano per 39","Errori di salvataggio segnalati","Testi privacy del modulo rivisti","L'elenco del titolare non resta salvato sul dispositivo","Giorni ricalcolati con le ferie","Stessa tolleranza sulle sovrapposizioni nei due sensi (app e server)"]},
   { version:"2.7", date:"10/11/2026",
     summary:"Due nuovi servizi nella sezione Barba, entrambi da 30 minuti: Rasatura della testa eseguita con schiuma da barba + barba (12,00 euro) e Rasatura della testa eseguita con schiuma da barba + barba modellata (14,00 euro).",
     changes:[
@@ -1550,6 +1578,7 @@ function isPastSlot(dateStr, startSlot){
 
 function canFit(dateStr, startSlot, durMin){
   if(isPastSlot(dateStr, startSlot)) return false;
+  if(isSoldOut(dateStr, slotToMinutes(startSlot) < 13*60 ? "m" : "p")) return false;
 
   const startMin = slotToMinutes(startSlot);
   const endMin = startMin + durMin;
@@ -1577,7 +1606,9 @@ function canFit(dateStr, startSlot, durMin){
     const bDur = svc ? svc.dur : 30;
     const blockedMin = Math.max(15, Math.floor(bDur/15)*15);
     const bEndRounded = bStart + blockedMin;
-    if(startMin < bEndRounded && endMin > bStart) return false;
+    // stessa tolleranza anche per la nuova prenotazione
+    const newBlocked = Math.max(15, Math.floor(durMin/15)*15);
+    if(startMin < bEndRounded && startMin + newBlocked > bStart) return false;
   }
   return true;
 }
@@ -1630,6 +1661,8 @@ const STORAGE_KEY = "hairevolution_beta_bookings"; // fallback offline locale
 
 function saveBookingsLocal(){
   try {
+    // l'elenco del titolare (nomi e telefoni) non resta salvato sul dispositivo
+    if(storedAuth("owner")){ localStorage.removeItem(STORAGE_KEY); return; }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.bookings));
   } catch(e) {
     console.warn("Impossibile salvare localmente:", e);
@@ -1743,8 +1776,14 @@ async function fetchBreaks(){
     state.breaks = { ...DEFAULT_BREAKS, ...(data.breaks || {}) };
     saveBreaksLocal();
   } catch(e) {
+    flashToast("⚠️ Pause/ferie: salvataggio non riuscito");
     console.warn("Pause: database non disponibile, uso la copia locale:", e);
     state.breaks = { ...DEFAULT_BREAKS, ...loadBreaksLocal() };
+  }
+  days = nextDays(14); // ricalcola con le ferie aggiornate
+  if(!days.some(d => dateKey(d) === state.selectedDate && !isClosedDate(d))){
+    const first = days.find(d => !isClosedDate(d)) || days[0];
+    state.selectedDate = dateKey(first); state.selectedSlot = null;
   }
   render();
 }
@@ -1752,11 +1791,12 @@ async function fetchBreaks(){
 async function syncBreaks(){
   saveBreaksLocal();
   try {
-    await fetch(BREAKS_API_URL, {
+    const res = await fetch(BREAKS_API_URL, {
       method: "PUT",
       headers: apiHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ breaks: state.breaks }),
     });
+    if(!res.ok) throw new Error("risposta non ok");
   } catch(e) {
     console.warn("Impossibile sincronizzare le pause col database condiviso:", e);
   }
@@ -1824,9 +1864,7 @@ async function addManualContact(name, phone, marketing){
     saveContactsLocal();
     return true;
   } catch(e) {
-    console.warn("Impossibile salvare il contatto sul database condiviso, salvo solo in locale:", e);
-    state.manualContacts.push({ id:"ct_"+Date.now(), name, phone, marketing: marketing === true });
-    saveContactsLocal();
+    console.warn("Contatto non salvato:", e);
     return false;
   }
 }
@@ -1835,26 +1873,34 @@ async function addManualContact(name, phone, marketing){
 // ultima data) con quelli aggiunti manualmente dal titolare, deduplicando
 // per numero di telefono.
 function getCombinedContacts(){
-  const map = new Map();
-  const sorted = state.bookings.filter(b => b.status !== "cancelled").sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time));
-  sorted.forEach(b=>{
+  // La rubrica sta sul server; si aggiungono solo i clienti appena prenotati e non ancora salvati.
+  const map = new Map(state.manualContacts.map(c => [toWhatsappNumber(c.phone), { ...c, visits:c.visits||0, fromBooking:!!c.visits }]));
+  const fresh = new Set(), todayKey = dateKey(new Date());
+  state.bookings.filter(b => b.status !== "cancelled").forEach(b => {
     const key = toWhatsappNumber(b.phone);
-    const existing = map.get(key);
-    if(existing){
-      existing.visits += 1;
-      if(b.date > existing.lastDate) existing.lastDate = b.date;
-      existing.marketing = b.marketing === true; // vale l'ultima scelta
-    } else {
-      map.set(key, { name:b.name, phone:b.phone, visits:1, lastDate:b.date, fromBooking:true, marketing:b.marketing===true });
+    if(!map.has(key)){ fresh.add(key); map.set(key, { name:b.name, phone:b.phone, visits:0, lastDate:null, fromBooking:false, upcoming:false, sortDate:b.date }); }
+    if(fresh.has(key)){
+      const c = map.get(key);
+      c.marketing = b.marketing === true;
+      if(b.date > (c.sortDate || "")) c.sortDate = b.date;
+      // Una visita conta solo se l'appuntamento è già avvenuto (come fa il server)
+      if(b.date <= todayKey){ c.visits += 1; c.fromBooking = true; if(!c.lastDate || b.date > c.lastDate) c.lastDate = b.date; }
+      else c.upcoming = true;
     }
   });
-  state.manualContacts.forEach(c=>{
-    const key = toWhatsappNumber(c.phone);
-    if(!map.has(key)){
-      map.set(key, { name:c.name, phone:c.phone, visits:0, lastDate:null, fromBooking:false, marketing:c.marketing===true });
-    }
-  });
-  return Array.from(map.values()).sort((a,b)=> (b.lastDate||"").localeCompare(a.lastDate||""));
+  return Array.from(map.values()).sort((a,b)=> (b.lastDate||b.sortDate||"").localeCompare(a.lastDate||a.sortDate||""));
+}
+
+async function deleteContact(phone){
+  try {
+    const res = await fetch(CONTACTS_API_URL, { method:"DELETE", headers: apiHeaders({ "Content-Type":"application/json" }), body: JSON.stringify({ phone }) });
+    if(!res.ok) throw new Error("risposta non ok");
+    state.manualContacts = (await res.json()).contacts || [];
+    saveContactsLocal();
+    await refreshBookingsQuiet();
+    await fetchInvited();
+    flashToast("Cliente eliminato");
+  } catch(e) { flashToast("Eliminazione non riuscita, riprova"); }
 }
 
 /* ---- Tracciamento inviti (data ultimo "Invita" premuto per contatto) ---- */
@@ -1886,29 +1932,47 @@ async function fetchInvited(){
     state.invitedLog = data.invited || {};
     saveInvitedLocal();
   } catch(e) {
+    flashToast("⚠️ Invito: salvataggio non riuscito");
     console.warn("Inviti: database non disponibile, uso la copia locale:", e);
     state.invitedLog = loadInvitedLocal();
   }
   render();
 }
 
+// Registra la data dell'avviso per la fedeltà (stesso archivio degli inviti, chiave "avv:")
+async function markAvviso(phone){
+  state.invitedLog["avv:" + toWhatsappNumber(phone)] = dateKey(new Date());
+  saveInvitedLocal();
+  try {
+    const res = await fetch(INVITED_API_URL, {
+      method: "PUT",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ invited: state.invitedLog }),
+    });
+    if(!res.ok) throw new Error("risposta non ok");
+  } catch(e) {
+    console.warn("Impossibile sincronizzare l'avviso col database condiviso:", e);
+  }
+  render();
+}
 async function markInvited(phone){
   const key = toWhatsappNumber(phone);
   state.invitedLog[key] = dateKey(new Date());
   saveInvitedLocal();
   try {
-    await fetch(INVITED_API_URL, {
+    const res = await fetch(INVITED_API_URL, {
       method: "PUT",
       headers: apiHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ invited: state.invitedLog }),
     });
+    if(!res.ok) throw new Error("risposta non ok");
   } catch(e) {
     console.warn("Impossibile sincronizzare gli inviti col database condiviso:", e);
   }
 }
 
 /* ================= INIT ================= */
-const days = nextDays(14);
+let days = nextDays(14);
 const firstOpenDay = days.find(d => !isClosedDate(d));
 state.selectedDate = dateKey(firstOpenDay || days[0]);
 state.bookings = loadBookingsLocal(); // mostra subito la copia locale, poi aggiorna dal server
@@ -1917,6 +1981,23 @@ state.manualContacts = loadContactsLocal();
 state.invitedLog = loadInvitedLocal();
 
 /* ================= RENDER ================= */
+// Se online c'è una versione diversa ricarica l'app, altrimenti aggiorna solo i dati.
+async function updateApp(btn){
+  btn.disabled = true; btn.textContent = "Controllo in corso...";
+  try {
+    const res = await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" });
+    if(!res.ok) throw new Error("risposta non ok");
+    const m = (await res.text()).match(/const APP_VERSION = "([^"]+)"/);
+    if(m && m[1] !== APP_VERSION){ location.replace(location.pathname + "?v=" + Date.now()); return; }
+    await fetchBookings(); await fetchBreaks();
+    if(state.ownerUnlocked){ await fetchContacts(); await fetchInvited(); }
+    flashToast(state.offlineMode ? "⚠️ Dati non aggiornati, riprova" : "App e dati aggiornati");
+  } catch(e) {
+    flashToast("⚠️ Connessione assente, riprova");
+    btn.disabled = false; btn.textContent = "🔄 Aggiorna app";
+  }
+}
+
 function render(){
   const app = document.getElementById("app");
   app.innerHTML = "";
@@ -1999,10 +2080,13 @@ function renderHeader(){
     <div class="gold-rule"></div>
     <div class="segmented" id="segmented">
       <button data-v="cliente" class="${state.view==='cliente'?'active':''}">Cliente</button>
+      <button type="button" id="updBtn">🔄 Aggiorna app</button>
       <button data-v="titolare" class="${state.view==='titolare'?'active':''}">Titolare ${unseenCount()>0 ? '· '+unseenCount() : ''}</button>
     </div>
   `;
-  header.querySelectorAll("#segmented button").forEach(btn=>{
+  const upd = header.querySelector("#updBtn");
+  upd.onclick = () => updateApp(upd);
+  header.querySelectorAll("#segmented button[data-v]").forEach(btn=>{
     btn.onclick = () => {
       state.view = btn.dataset.v;
       state.selectedSlot = null;
@@ -2030,7 +2114,7 @@ function renderClientView(main){
     chip.className = "date-chip"
       + (state.selectedDate===key ? " active":"")
       + (closed ? " closed":"");
-    chip.innerHTML = `<div class="dow">${DOW[d.getDay()]}</div><div class="dnum">${d.getDate()}</div>${closed ? '<div class="dclosed">chiuso</div>' : ''}`;
+    chip.innerHTML = `<div class="dow">${DOW[d.getDay()]}</div><div class="dnum">${d.getDate()}</div>${closed ? '<div class="dclosed">chiuso</div>' : (isSoldOut(key) ? '<div class="dclosed">esaurito</div>' : '')}`;
     if(!closed){
       chip.onclick = () => { state.selectedDate = key; state.selectedSlot=null; render(); };
     }
@@ -2084,6 +2168,9 @@ function renderClientView(main){
   const dObj = days.find(d=>dateKey(d)===state.selectedDate);
   if(isClosedDate(dObj)){
     timeSection.innerHTML += `<div class="closed-note">Negozio chiuso in questo giorno.</div>`;
+  } else if(isSoldOut(state.selectedDate)){
+    state.selectedSlot = null;
+    timeSection.innerHTML += `<div class="closed-note">Tutto esaurito per questo giorno. Scegli un'altra data.</div>`;
   } else if(!state.selectedService){
     timeSection.innerHTML += `<div class="empty-note">Seleziona prima un servizio per vedere gli orari disponibili.</div>`;
   } else {
@@ -2163,17 +2250,17 @@ function renderClientView(main){
 }
 
 function formatDateLong(d){
+  if(typeof d === "string") d = new Date(d + "T00:00:00");
+  if(!(d instanceof Date) || isNaN(d)) return "";
   return d.getDate()+" "+MONTHS[d.getMonth()];
 }
 
 function toWhatsappNumber(phone){
-  // Normalizes an Italian phone number into the digits-only international
-  // format wa.me expects, avoiding a duplicated "39" prefix if the client
-  // already typed it (with or without a leading "+" or "00").
-  let d = (phone || "").replace(/[^\d]/g, "");
-  if(d.startsWith("0039")) d = d.slice(2);
-  if(d.startsWith("39")) return d;
-  if(d.startsWith("0")) d = d.slice(1);
+  const raw = String(phone || "").trim();
+  const d = raw.replace(/\D/g, "");
+  if(raw.startsWith("+")) return d;
+  if(d.startsWith("00")) return d.slice(2);
+  if(d.startsWith("39") && d.length > 10) return d;
   return "39" + d;
 }
 
@@ -2192,7 +2279,7 @@ function renderPrivacySheet(){
       <p><b>Titolare del trattamento:</b> ${P.titolare} – HairEvolution, ${P.indirizzo}, P. IVA ${P.piva}, email ${P.email}, tel. ${SHOP.phoneDisplay}.</p>
       <p><b>Dati trattati:</b> nome, telefono, servizio, data e ora dell'appuntamento, data della prenotazione e i tuoi consensi.</p>
       <p><b>Finalità e basi giuridiche:</b> gestire la prenotazione e contattarti per confermarla, spostarla o annullarla (esecuzione del servizio richiesto); tenere la rubrica clienti (legittimo interesse); adempiere agli obblighi di legge. Solo con il tuo consenso facoltativo, inviarti inviti e promozioni su WhatsApp: puoi prenotare anche senza darlo e revocarlo quando vuoi.</p>
-      <p><b>Conservazione:</b> ${m} mesi dall'appuntamento o dall'ultima visita; i consensi promozionali fino alla revoca; gli obblighi di legge per i termini previsti.</p>
+      <p><b>Conservazione:</b> prenotazioni ${m} mesi dall'appuntamento; rubrica clienti (nome, telefono e consenso promozioni) conservata finché il cliente non ne chiede la cancellazione o revoca il consenso; gli obblighi di legge per i termini previsti.</p>
       <p><b>Chi vede i dati:</b> il titolare e le persone autorizzate; Cloudflare, Inc. (hosting e database, anche fuori dallo Spazio Economico Europeo con le garanzie del GDPR); WhatsApp (Meta), solo per i messaggi che scegli di scambiare; lo sviluppatore ${P.sviluppatore} per la manutenzione tecnica. I dati non sono venduti né diffusi.</p>
       <p><b>I tuoi diritti:</b> accesso, rettifica, cancellazione, limitazione, opposizione, portabilità e revoca del consenso, scrivendo a ${P.email} o in negozio. Puoi presentare reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).</p>
       <p><b>Conferimento:</b> nome, telefono e dati della prenotazione sono necessari per prenotare; il consenso alle promozioni è facoltativo.</p>
@@ -2209,7 +2296,7 @@ function renderBookingSheet(){
   overlay.onclick = (e) => { if(e.target===overlay){ state.showForm=false; render(); } };
 
   const svc = ALL_SERVICES.find(s=>s.id===state.selectedService);
-  const dObj = days.find(d=>dateKey(d)===state.selectedDate);
+  const dObj = days.find(d=>dateKey(d)===state.selectedDate) || new Date(state.selectedDate + "T00:00:00");
 
   const sheet = document.createElement("div");
   sheet.className = "sheet";
@@ -2225,12 +2312,12 @@ function renderBookingSheet(){
       <input id="fPhone" type="tel" placeholder="Es. 333 1234567" value="${esc(state.formPhone)}" />
     </div>
     <div class="privacy-note">
-      I tuoi dati (nome e telefono) vengono usati solo per gestire questa prenotazione e per essere ricontattato dal negozio. Non vengono condivisi con terzi.
+      Nome e telefono servono a gestire la prenotazione e a ricontattarti. Non sono venduti né diffusi: chi può trattarli è indicato nell'informativa.
     </div>
     <button class="privacy-link" id="openPrivacy" type="button">Leggi l'informativa privacy</button>
     <label class="privacy-check">
       <input type="checkbox" id="privacyCheck" ${state.formPrivacy?"checked":""} />
-      <span>Ho letto l'informativa e acconsento al trattamento dei miei dati per la prenotazione</span>
+      <span>Ho letto l'informativa privacy</span>
     </label>
     <label class="privacy-check">
       <input type="checkbox" id="marketingCheck" ${state.formMarketing?"checked":""} />
@@ -2261,7 +2348,7 @@ function renderBookingSheet(){
       return;
     }
     if(!privacyOk){
-      flashToast("Devi accettare l'informativa privacy per prenotare");
+      flashToast("Conferma di aver letto l'informativa privacy");
       return;
     }
     const confirmBtn = sheet.querySelector("#confirmBtn");
@@ -2277,7 +2364,7 @@ function renderBookingSheet(){
     const result = await pushBooking(bookingDraft);
     if(result !== "ok"){
       state.formName = name; state.formPhone = phone; state.formPrivacy = privacyOk; state.formMarketing = marketingOk;
-      if(result === "conflict"){ state.showForm = false; state.selectedSlot = null; await refreshBookingsQuiet(); }
+      if(result === "conflict"){ state.showForm = false; state.selectedSlot = null; await refreshBookingsQuiet(); await fetchBreaks(); }
       flashToast(state.pushError || "Prenotazione non riuscita, riprova");
       return;
     }
@@ -2298,7 +2385,7 @@ function renderBookingSheet(){
 
 function renderConfirmOverlay(booking){
   const svc = ALL_SERVICES.find(s=>s.id===booking.serviceId);
-  const dObj = days.find(d=>dateKey(d)===booking.date);
+  const dObj = days.find(d=>dateKey(d)===booking.date) || new Date(booking.date + "T00:00:00");
 
   render(); // redraw base (form closed)
 
@@ -2412,6 +2499,65 @@ function flashToast(msg){
 }
 
 /* ---------- OWNER VIEW ---------- */
+const isSoldOut = (key, half) => {
+  const l = (state.breaks && state.breaks.soldOut) || [];
+  if(l.includes(key)) return true;
+  return half ? l.includes(key+"|"+half) : (l.includes(key+"|m") && l.includes(key+"|p"));
+};
+function toggleSoldOut(key, half){
+  const today = dateKey(new Date());
+  const m = isSoldOut(key,"m"), p = isSoldOut(key,"p");
+  const next = { m: half==="m" ? !m : m, p: half==="p" ? !p : p };
+  const list = (state.breaks.soldOut || []).filter(k => k >= today && k.slice(0,10) !== key);
+  ["m","p"].forEach(h => { if(next[h]) list.push(key+"|"+h); });
+  state.breaks = { ...state.breaks, soldOut: list };
+  render(); syncBreaks();
+}
+
+// Solo Titolare: calendario mensile, M = mattina, P = pomeriggio.
+function renderSoldOutSection(){
+  const box = document.createElement("div");
+  const btn = (text, css, fn) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.style.cssText = "cursor:pointer;border:1px solid #888;border-radius:6px;color:inherit;background:transparent;" + css;
+    if(fn) b.onclick = fn; else { b.disabled = true; b.style.opacity = ".3"; }
+    return b;
+  };
+  box.appendChild(btn(`${state.soOpen ? "▾" : "▸"} TUTTO ESAURITO`, "width:100%;padding:10px;margin:22px 0 8px;", () => { state.soOpen = !state.soOpen; render(); }));
+  if(!state.soOpen) return box;
+  const now = new Date(), today = dateKey(now);
+  const limit = new Date(now.getFullYear(), now.getMonth(), now.getDate()+60);
+  const off = state.soMonth || 0, first = new Date(now.getFullYear(), now.getMonth()+off, 1);
+  const canNext = new Date(first.getFullYear(), first.getMonth()+1, 1) <= limit;
+  const nav = document.createElement("div");
+  nav.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;";
+  const title = document.createElement("b");
+  title.textContent = first.toLocaleDateString("it-IT", { month:"long", year:"numeric" });
+  nav.append(btn("‹", "padding:4px 14px;", off>0 ? () => { state.soMonth = off-1; render(); } : null), title,
+             btn("›", "padding:4px 14px;", canNext ? () => { state.soMonth = off+1; render(); } : null));
+  const grid = document.createElement("div");
+  grid.style.cssText = "display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:12px;";
+  ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"].forEach(n => grid.insertAdjacentHTML("beforeend", `<b>${n}</b>`));
+  for(let i=0; i<(first.getDay()+6)%7; i++) grid.appendChild(document.createElement("div"));
+  const count = new Date(first.getFullYear(), first.getMonth()+1, 0).getDate();
+  for(let n=1; n<=count; n++){
+    const d = new Date(first.getFullYear(), first.getMonth(), n), key = dateKey(d);
+    const open = key >= today && d <= limit && !isClosedDate(d);
+    const cell = document.createElement("div");
+    cell.dataset.day = key;
+    cell.innerHTML = `<div style="opacity:${open ? 1 : .35}">${n}</div>`;
+    if(open) ["m","p"].forEach(h => cell.appendChild(btn(h.toUpperCase(),
+      "display:block;width:100%;padding:5px 0;margin-top:2px;" + (isSoldOut(key,h) ? "background:#a83232;color:#fff;" : ""),
+      () => toggleSoldOut(key,h))));
+    grid.appendChild(cell);
+  }
+  const help = document.createElement("div");
+  help.style.cssText = "font-size:12px;opacity:.7;margin-top:6px;";
+  help.textContent = "M = mattina, P = pomeriggio. Rosso = esaurito; tocca di nuovo per riaprire.";
+  box.append(nav, grid, help);
+  return box;
+}
+
 function renderBreaksSection(){
   const wrap = document.createElement("div");
   wrap.className = "breaks-section";
@@ -2582,28 +2728,61 @@ function renderRubricaSection(){
     return wrap;
   }
 
+  // Soglia fedeltà: solo Titolare (questa sezione è già riservata a lui)
+  const LV = loyaltyVisits();
+  const lvRow = document.createElement("div");
+  lvRow.style.cssText = "display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0 10px 0;";
+  lvRow.innerHTML = `<span>Premio fedeltà dopo</span><input type="number" min="2" max="50" value="${LV}" style="width:64px;padding:4px;"><span>visite</span><button type="button" class="icon-btn" style="cursor:pointer;">Salva soglia</button>`;
+  lvRow.querySelector("button").onclick = () => {
+    const n = Math.round(Number(lvRow.querySelector("input").value));
+    if(!(n >= 2 && n <= 50)){ flashToast("La soglia deve essere tra 2 e 50"); return; }
+    state.breaks = { ...state.breaks, loyaltyVisits: n };
+    syncBreaks(); flashToast("Soglia fedeltà: " + n + " visite"); render();
+  };
+  wrap.appendChild(lvRow);
   contacts.forEach(c=>{
     const row = document.createElement("div");
     row.className = "contact-row";
     const subtitle = c.fromBooking
       ? `${c.visits} ${c.visits===1?'visita':'visite'} · ultima: ${formatDateShort(c.lastDate)}`
-      : "Non ha ancora prenotato";
+      : (c.upcoming ? "Prima visita già prenotata" : "Non ha ancora prenotato");
     const invitedKey = toWhatsappNumber(c.phone);
     const invitedDate = state.invitedLog[invitedKey];
     const invitedLine = invitedDate ? `<div class="contact-invited">✅ Invitato il ${formatDateShort(invitedDate)}</div>` : "";
+    const avvKey = "avv:" + invitedKey;
+    const avvDate = state.invitedLog[avvKey];
+    const reached = c.marketing === true && c.fromBooking && c.visits >= LV;
+    const loyaltyLine = reached ? `<div class="contact-invited">🎁 ${LV} visite raggiunte${avvDate ? ' · avvisato il ' + formatDateShort(avvDate) : ''}</div>` : "";
+    // Messaggio generico: il premio non è indicato, lo decide il titolare
+    const avvMsg = encodeURIComponent(`Ciao ${c.name}! Ci fa piacere averti come cliente: hai raggiunto ${LV} visite da HairEvolution. Passa a trovarci per un premio.`);
     const inviteMsg = encodeURIComponent(`Ciao ${c.name}! Ti va di prenotare il tuo prossimo appuntamento da HairEvolution? Puoi farlo comodamente qui: ${SHOP.bookingLink}`);
     row.innerHTML = `
       <div>
         <div class="contact-name">${esc(c.name)}</div>
         <div class="contact-sub">${subtitle}</div>
         ${invitedLine}
+        ${loyaltyLine}
       </div>
       ${c.marketing
-        ? `<a class="icon-btn" target="_blank" rel="noopener" href="https://wa.me/${invitedKey}?text=${inviteMsg}">${invitedDate ? "Invita di nuovo" : "Invita"}</a>`
+        ? `<a class="icon-btn invite-link" target="_blank" rel="noopener" href="https://wa.me/${invitedKey}?text=${inviteMsg}">${invitedDate ? "Invita di nuovo" : "Invita"}</a>${reached ? ` <a class="icon-btn avv-link" style="margin-left:4px;" target="_blank" rel="noopener" href="https://wa.me/${invitedKey}?text=${avvMsg}">${avvDate ? "Avvisa di nuovo" : "Avvisa"}</a>` : ""}`
         : `<div class="contact-noconsent">Senza consenso promozioni</div>`}
     `;
-    const inviteLink = row.querySelector("a.icon-btn");
+    const del = document.createElement("button");
+    del.className = "icon-btn";
+    del.style.cssText = "background:var(--oxblood-light);color:var(--oxblood);margin-left:6px;";
+    del.textContent = state.confirmContact === invitedKey ? "Confermi?" : "🗑";
+    del.setAttribute("aria-label", "Elimina cliente");
+    del.onclick = () => {
+      if(state.confirmContact === invitedKey){ state.confirmContact = null; deleteContact(c.phone); return; }
+      state.confirmContact = invitedKey;
+      flashToast("Elimina anche le sue prenotazioni");
+    };
+    row.firstElementChild.style.flex = "1";
+    row.appendChild(del);
+    const inviteLink = row.querySelector("a.invite-link");
     if(inviteLink) inviteLink.addEventListener("click", () => { markInvited(c.phone); });
+    const avvLink = row.querySelector("a.avv-link");
+    if(avvLink) avvLink.addEventListener("click", () => { markAvviso(c.phone); });
     wrap.appendChild(row);
   });
 
@@ -2651,6 +2830,7 @@ async function cancelBookingByClient(id){
   try {
     const res = await fetch("/api/cancel", { method:"POST", headers: apiHeaders({ "Content-Type":"application/json" }), body: JSON.stringify({ id, phone: state.cancelPhone }) });
     if(res.status === 409) return "late";
+    if(res.status === 429) return "limit";
     if(!res.ok) return null;
     const data = await res.json();
     await refreshBookingsQuiet();
@@ -2770,6 +2950,8 @@ function renderCancelSheet(){
       state.cancelConfirmId = null;
       if(result === "late"){
         flashToast("Mancano meno di 1 ora: chiama il negozio");
+      } else if(result === "limit"){
+        flashToast("Troppi tentativi: riprova tra 15 minuti");
       } else if(!result){
         flashToast("Prenotazione non trovata");
         render();
@@ -2922,7 +3104,12 @@ function renderAddContactSheet(){
     const confirmBtn = sheet.querySelector("#ctConfirm");
     confirmBtn.disabled = true;
     confirmBtn.textContent = "Aggiungo...";
-    await addManualContact(name, phone, sheet.querySelector("#ctMarketing").checked);
+    const ok = await addManualContact(name, phone, sheet.querySelector("#ctMarketing").checked);
+    if(!ok){
+      confirmBtn.disabled = false; confirmBtn.textContent = "Aggiungi";
+      flashToast("⚠️ Contatto non salvato: riprova");
+      return;
+    }
     state.showAddContact = false;
     render();
     flashToast("Cliente aggiunto alla rubrica");
@@ -2971,6 +3158,7 @@ function renderOwnerView(main){
   main.appendChild(stats);
   main.appendChild(buildTomorrowPanel());
 
+  main.appendChild(renderSoldOutSection());
   main.appendChild(renderBreaksSection());
   main.appendChild(renderVacationSection());
   main.appendChild(renderRubricaSection());
@@ -3299,8 +3487,13 @@ function safeToRerender(){
 }
 async function autoRefresh(){
   if(!state.appUnlocked || document.hidden) return;
+  // App rimasta aperta oltre la mezzanotte: ricalcola i giorni prenotabili.
+  if(days[0] && dateKey(days[0]) !== dateKey(new Date())){
+    days = nextDays(14);
+    if(state.selectedDate && !days.some(d => dateKey(d) === state.selectedDate)){ state.selectedDate = null; state.selectedSlot = null; }
+  }
   await refreshBookingsQuiet();
-  if(safeToRerender()) render();
+  if(safeToRerender()){ if(state.ownerUnlocked) await fetchContacts(); else render(); }
 }
 setInterval(() => { if(state.ownerUnlocked) autoRefresh(); }, 60000);
 document.addEventListener("visibilitychange", () => { if(!document.hidden) autoRefresh(); });

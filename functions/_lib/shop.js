@@ -50,6 +50,8 @@ export function overlaps(existing, date, start, dur, ownId) {
     const bm = /^(\d{2}):(\d{2})$/.exec(b.time || ""); if (!bm) return false;
     const bs = +bm[1] * 60 + +bm[2];
     const blocked = Math.max(15, Math.floor((Object.hasOwn(SERVICES, b.serviceId) ? SERVICES[b.serviceId] : 30) / 15) * 15);
-    return start < bs + blocked && start + dur > bs;
+    // stessa tolleranza anche per la nuova prenotazione
+    const newBlocked = Math.max(15, Math.floor(dur / 15) * 15);
+    return start < bs + blocked && start + newBlocked > bs;
   });
 }

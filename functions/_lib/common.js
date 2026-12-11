@@ -64,3 +64,47 @@ export function phoneKey(p) {
   else if (d.startsWith("39") && d.length > 10) d = d.slice(2);
   return d;
 }
+
+// ---- Utilità aggiunte nella v2.14 ----
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Legge il corpo JSON senza lanciare errori: ritorna null se manca o non è valido.
+export async function readJson(request) {
+  try { return await request.json(); } catch (e) { return null; }
+}
+
+export async function readList(kv, key) {
+  const d = await kv.get(key, { type: "json" });
+  return Array.isArray(d) ? d : [];
+}
+
+// Modifica un elenco in KV in modo "sicuro": rilegge, applica fn, salva e verifica che la
+// modifica sia rimasta (se un'altra richiesta ha scritto nello stesso istante, riprova).
+// fn(lista) ritorna la nuova lista, oppure null se non c'è nulla da cambiare.
+export async function updateList(kv, key, fn) {
+  for (let i = 0; i < 4; i++) {
+    const cur = await readList(kv, key);
+    const next = fn(cur);
+    if (next === null || next === undefined) return { changed: false, list: cur };
+    const body = JSON.stringify(next);
+    await kv.put(key, body);
+    await sleep(40);
+    const check = await readList(kv, key);
+    if (JSON.stringify(check) === body) return { changed: true, list: check };
+    await sleep(30 + Math.random() * 120);
+  }
+  return { changed: false, failed: true, list: await readList(kv, key) };
+}
+
+// "Luca Bianchi" -> "Luca B." (chi cerca un numero non vede il nome completo di altri)
+export function maskName(n) {
+  const p = String(n || "").trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return "";
+  return p.length === 1 ? p[0] : p[0] + " " + p[1][0].toUpperCase() + ".";
+}
+
+// Risposta di errore generica: il dettaglio resta nei log di Cloudflare, non va al browser.
+export function serverError(err) {
+  console.error(err);
+  return json({ error: "Errore interno, riprova tra poco." }, 500);
+}

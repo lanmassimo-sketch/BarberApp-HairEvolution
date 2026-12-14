@@ -5,6 +5,52 @@ export const WINDOWS = [[9 * 60, 12 * 60 + 30], [15 * 60, 19 * 60]]; // [inizio,
 export const GRACE_MIN = 30;           // un servizio può finire fino a 30 minuti dopo la chiusura
 export const CLOSED_WEEKDAYS = [0, 1]; // domenica e lunedì
 export const MAX_DAYS_AHEAD = 60;
+export const MAX_FUTURE_PER_PHONE = 5;  // prenotazioni future attive per numero di telefono
+export const MAX_NEW_PER_HOUR = 12;     // nuove prenotazioni per connessione ogni ora
+
+// Festività 2026-2027 e festa patronale: devono restare uguali a SHOP.closedDates in index.html.
+export const CLOSED_DATES = [
+  "2026-01-01", // Capodanno
+  "2026-01-06", // Epifania
+  "2026-04-06", // Lunedì dell'Angelo (Pasquetta)
+  "2026-04-25", // Festa della Liberazione
+  "2026-05-01", // Festa del Lavoro
+  "2026-06-02", // Festa della Repubblica
+  "2026-08-15", // Ferragosto
+  "2026-10-22", // Festa patronale
+  "2026-11-01", // Ognissanti
+  "2026-12-08", // Immacolata Concezione
+  "2026-12-25", // Natale
+  "2026-12-26", // Santo Stefano
+  "2027-01-01", // Capodanno
+  "2027-01-06", // Epifania
+  "2027-03-29", // Lunedì dell'Angelo (Pasquetta) — Pasqua 2027 è il 28 marzo
+  "2027-04-25", // Festa della Liberazione
+  "2027-05-01", // Festa del Lavoro
+  "2027-06-02", // Festa della Repubblica
+  "2027-08-15", // Ferragosto
+  "2027-10-22", // Festa patronale
+  "2027-11-01", // Ognissanti
+  "2027-12-08", // Immacolata Concezione
+  "2027-12-25", // Natale
+  "2027-12-26", // Santo Stefano
+];
+
+// Ritorna un messaggio se la data/orario cade in festività, ferie o pausa del titolare, altrimenti null.
+// Come nell'app, una pausa blocca solo gli appuntamenti che INIZIANO dentro la pausa.
+export function closedReason(settings, date, start) {
+  if (CLOSED_DATES.includes(date)) return "Il negozio è chiuso in quel giorno";
+  const v = settings && settings.vacation;
+  if (v && v.enabled === true && v.start && v.end && date >= v.start && date <= v.end) return "Il negozio è in ferie in quel periodo";
+  for (const k of ["morning", "afternoon"]) {
+    const b = settings && settings[k];
+    if (b && b.enabled === true && /^\d\d:\d\d$/.test(b.start) && /^\d\d:\d\d$/.test(b.end)) {
+      const [sh, sm] = b.start.split(":").map(Number), [eh, em] = b.end.split(":").map(Number);
+      if (start >= sh * 60 + sm && start < eh * 60 + em) return "Quell'orario è in pausa";
+    }
+  }
+  return null;
+}
 
 const rome = () => {
   const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());

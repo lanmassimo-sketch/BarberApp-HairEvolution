@@ -12,32 +12,36 @@ const monthsAgo = (n) => {
   return d.toISOString().slice(0, 10);
 };
 
-// forget: id di prenotazioni future eliminate dal titolare, da non contare come visite
+// forget: id di prenotazioni future eliminate dal titolare, da non contare come visite.
+// La rubrica si salva con updateList: se nello stesso istante viene aggiunto un contatto, non lo sovrascrive.
 export async function syncRubrica(kv, forget = []) {
-  const stored = await readList(kv, "contacts"), before = JSON.stringify(stored);
-  const today = todayRome();
-  const map = new Map(stored.map((c) => [phoneKey(c.phone), { ...c, seen: { ...c.seen }, addedAt: c.addedAt || (c.seen ? undefined : today) }]));
   const bookings = (await readList(kv, "bookings")).sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
-  for (const b of bookings) {
-    const k = phoneKey(b.phone);
-    let c = map.get(k);
-    if (b.status === "cancelled") { if (c) delete c.seen[b.id]; continue; }
-    if (!c) map.set(k, (c = { id: "ct_" + b.id, name: b.name, phone: b.phone, marketing: false, seen: {} }));
-    c.seen[b.id] = b.date;
-    const at = b.createdAt || "";
-    if (at >= (c.mAt || "")) { c.marketing = b.marketing === true; c.mAt = at; }
-  }
-  const out = [];
-  for (const [, c] of map) {
-    for (const id of forget) delete c.seen[id];
-    const dates = Object.values(c.seen).sort();
-    // Le visite sono solo quelle già avvenute; le prenotazioni future non contano.
-    const past = dates.filter((x) => x <= today);
-    c.visits = past.length;
-    c.lastDate = past.length ? past[past.length - 1] : null;
-    out.push(c);
-  }
-  if (JSON.stringify(out) !== before) await kv.put("contacts", JSON.stringify(out));
+  const today = todayRome();
+  let out = [];
+  await updateList(kv, "contacts", (stored) => {
+    const before = JSON.stringify(stored);
+    const map = new Map(stored.map((c) => [phoneKey(c.phone), { ...c, seen: { ...c.seen }, addedAt: c.addedAt || (c.seen ? undefined : today) }]));
+    for (const b of bookings) {
+      const k = phoneKey(b.phone);
+      let c = map.get(k);
+      if (b.status === "cancelled") { if (c) delete c.seen[b.id]; continue; }
+      if (!c) map.set(k, (c = { id: "ct_" + b.id, name: b.name, phone: b.phone, marketing: false, seen: {} }));
+      c.seen[b.id] = b.date;
+      const at = b.createdAt || "";
+      if (at >= (c.mAt || "")) { c.marketing = b.marketing === true; c.mAt = at; }
+    }
+    out = [];
+    for (const [, c] of map) {
+      for (const id of forget) delete c.seen[id];
+      const dates = Object.values(c.seen).sort();
+      // Le visite sono solo quelle già avvenute; le prenotazioni future non contano.
+      const past = dates.filter((x) => x <= today);
+      c.visits = past.length;
+      c.lastDate = past.length ? past[past.length - 1] : null;
+      out.push(c);
+    }
+    return JSON.stringify(out) !== before ? out : null;
+  });
   return out;
 }
 

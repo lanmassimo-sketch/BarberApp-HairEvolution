@@ -603,6 +603,28 @@
     cursor:pointer;
   }
 
+  /* QR code del sito */
+  .qr-box{background:var(--white);border:1.5px solid var(--line);border-radius:12px;padding:16px;text-align:center;}
+  .qr-img{width:min(240px,72%);margin:0 auto 12px;border:1px solid var(--line);border-radius:6px;overflow:hidden;line-height:0;}
+  .qr-img svg{display:block;width:100%;height:auto;}
+  .qr-link{font-size:12.5px;font-weight:700;color:var(--charcoal);word-break:break-all;}
+  .qr-hint{font-size:12px;color:var(--grey);margin:6px 0 14px;line-height:1.45;}
+  .qr-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  .qr-actions button{flex:1 1 auto;}
+  #qrPrint{display:none;}
+  @media print{
+    html,body{height:auto!important;overflow:visible!important;background:#fff!important;}
+    body > *:not(#qrPrint){display:none!important;}
+    #qrPrint{display:block!important;text-align:center;padding:70px 40px 40px;color:#1c1c1c;font-family:'Fraunces',Georgia,serif;}
+    #qrPrint .qp-title{font-size:56px;font-weight:700;letter-spacing:1px;}
+    #qrPrint .qp-sub{font-size:26px;margin:10px 0 40px;font-family:Arial,sans-serif;}
+    #qrPrint .qp-qr{width:70%;max-width:520px;margin:0 auto;}
+    #qrPrint .qp-qr svg{display:block;width:100%;height:auto;}
+    #qrPrint .qp-hint{font-size:20px;margin-top:34px;font-family:Arial,sans-serif;}
+    #qrPrint .qp-link{font-size:22px;font-weight:700;margin-top:14px;font-family:Arial,sans-serif;word-break:break-all;}
+    #qrPrint .qp-tel{font-size:18px;margin-top:26px;font-family:Arial,sans-serif;color:#555;}
+  }
+
   /* ---------- Owner view ---------- */
   .pin-screen{
     padding:60px 10px;
@@ -906,7 +928,6 @@ const SHOP = {
   owner: "Mario Catena",
   phoneDisplay: "+39 380 347 6905",
   ownerPhone: "393803476905", // whatsapp format
-  devPhone: "393280319471", // numero dello sviluppatore, solo per test interni
   bookingLink: "https://barberapp-hairevolution.pages.dev", // link pubblico da condividere con i clienti
   hours: "9:00–12:30 & 15:00–19:00",
   closedDaysLabel: "Chiuso: domenica e lunedì",
@@ -951,16 +972,17 @@ const PRIVACY = {
   aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.14";
-const APP_VERSION_DATE = "10/12/2026";
+const APP_VERSION = "2.19";
+const APP_VERSION_DATE = "13/12/2026";
 
 const APP_SUMMARY = [
   { title:"Controlli e aggiornamento", text:"Il server controlla ogni prenotazione (data, orario, servizio, nome, telefono) e rifiuta quelle sovrapposte: se due clienti scelgono lo stesso orario, il secondo riceve un avviso e deve sceglierne un altro. Le modifiche del titolare agiscono sull'elenco aggiornato e non cancellano prenotazioni nuove. La dashboard del titolare si aggiorna da sola ogni minuto." },
   { title:"Disdette", text:"Se un cliente disdice, la prenotazione resta visibile al titolare con il nome barrato, il badge \"DISDETTA\" e la data e l'ora della disdetta. Lo slot torna libero subito. Le disdette non contano in statistiche, incasso e rubrica; il titolare può eliminarle con il cestino." },
   { title:"Promemoria", text:"L'app non invia messaggi automatici. Dopo la prenotazione il cliente può salvare l'appuntamento sul calendario del telefono (con avvisi 1 giorno e 1 ora prima). Il titolare, nella sezione \"Promemoria di domani\", vede gli appuntamenti del giorno dopo e può ricordarli con un tocco su WhatsApp (invio manuale)." },
+  { title:"QR code del sito", text:"Nella dashboard del Titolare, la sezione \"QR CODE DEL SITO\" mostra il codice che porta i clienti alla pagina di prenotazione (indirizzo = SHOP.bookingLink). Si può salvare come immagine o condividere, stampare come locandina da appendere in negozio oppure copiare come link. Il codice è creato dall'app stessa, senza servizi esterni, e si aggiorna da solo se cambia l'indirizzo." },
   { title:"Accesso e sicurezza", text:"I PIN non sono nel codice: li controlla il server, che dopo il PIN giusto rilascia un accesso (clienti: senza scadenza, ricordato dal dispositivo; Titolare e Sviluppatore: PIN richiesto a ogni accesso). Dopo 10 tentativi sbagliati in 15 minuti l'accesso si blocca. I clienti vedono solo gli orari occupati, mai nomi o telefoni degli altri." },
   { title:"Privacy e promozioni", text:"Nel modulo di prenotazione c'è il link all'informativa privacy, aperta dentro l'app. Oltre alla casella obbligatoria per la prenotazione, c'è una seconda casella facoltativa e non preselezionata per ricevere inviti e promozioni su WhatsApp. In Rubrica Clienti il pulsante \"Invita\" è attivo solo per chi ha dato questo consenso; per gli altri compare \"Senza consenso promozioni\". Per i clienti aggiunti a mano, il titolare spunta la casella solo se il cliente ha acconsentito." },
-  { title:"Giorni disponibili", text:"L'app mostra i prossimi 14 giorni prenotabili. I giorni chiusi (domenica, lunedì, festività 2026 e la festa patronale del 22 ottobre) restano visibili ma in grigio e non selezionabili." },
+  { title:"Giorni disponibili", text:"L'app mostra i prossimi 14 giorni prenotabili. I giorni chiusi (domenica, lunedì, festività 2026 e 2027 e la festa patronale del 22 ottobre) restano visibili ma in grigio e non selezionabili." },
   { title:"Orari di apertura", text:"Mattina 9:00–12:30, pomeriggio 15:00–19:00. È concesso un margine extra di 30 minuti oltre la chiusura ufficiale, per non perdere l'ultimo cliente della fascia." },
   { title:"Slot occupati", text:"Ogni prenotazione blocca un numero di slot da 15 minuti, arrotondato per difetto rispetto alla durata reale del servizio, con un minimo di 15 minuti bloccati anche per i servizi più brevi." },
   { title:"Alla conferma", text:"Servizio e orario selezionati si azzerano automaticamente dopo ogni prenotazione, così non restano agganciati al tentativo successivo." },
@@ -968,13 +990,28 @@ const APP_SUMMARY = [
   { title:"Disdetta della prenotazione", text:"Il cliente può disdire da solo dalla schermata di prenotazione, toccando \"Devi disdire una prenotazione?\": inserisce il numero di telefono usato, vede le sue prenotazioni future e ne annulla una dopo una conferma. È consentito fino a 1 ora prima dell'appuntamento; oltre, l'app invita a chiamare il negozio. Lo slot torna subito libero." },
   { title:"Tutto esaurito", text:"Solo Titolare: calendario mensile con M (mattina) e P (pomeriggio) per bloccare le nuove prenotazioni di una fascia. Le prenotazioni già fatte restano valide. Il blocco è controllato anche dal server." },
   { title:"Aggiorna app", text:"Il tasto tra Cliente e Titolare carica l'eventuale nuova versione, altrimenti aggiorna i dati." },
-  { title:"Limiti attuali", text:"Nessuna notifica automatica: WhatsApp e promemoria si inviano a mano. Festività, ferie e pause sono controllate dall'app, non dal server." },
+  { title:"Limiti attuali", text:"Nessuna notifica automatica: WhatsApp e promemoria si inviano a mano. Festività, ferie, pause e “Tutto esaurito” sono controllate anche dal server." },
 ];
 
 const CHANGELOG = [
+  { version:"2.19", date:"13/12/2026",
+    summary:"Listino PDF con caratteri più grandi, sempre su una pagina A4.",
+    changes:["Listino PDF: voci, prezzi e durate più grandi (circa +26% sulle voci), sempre su una sola pagina A4 con il QR code","Nei documenti c'è ora lo strumento crea_listino.py per rifare il listino quando cambiano prezzi, voci o indirizzo del sito: i caratteri si adattano da soli alla pagina"]},
+  { version:"2.18", date:"13/12/2026",
+    summary:"Il listino PDF ora ha il QR code per prenotare online.",
+    changes:["Listino PDF: in fondo c'è il QR code con l'indirizzo del sito, accanto alla scritta \"Prenota online\"","Prezzi, voci e orari del listino sono invariati"]},
+  { version:"2.17", date:"12/12/2026",
+    summary:"Nuovo QR code del sito per i clienti, da salvare, condividere o stampare.",
+    changes:["Dashboard Titolare: nuova sezione \"QR CODE DEL SITO\" con il codice che apre la pagina di prenotazione","Si può salvare come immagine (o condividere), stampare come locandina da appendere in negozio, oppure copiare il link","Il codice è creato dall'app stessa, anche senza internet, e usa l'indirizzo impostato in SHOP.bookingLink: se l'indirizzo cambia, il QR si aggiorna da solo"]},
+  { version:"2.16", date:"12/12/2026",
+    summary:"Pause e ferie sincronizzate tra i dispositivi, disdetta con messaggio corretto, apertura sul giorno giusto.",
+    changes:["Pause, ferie, Tutto esaurito e soglia fedeltà: l'app li rilegge dal server ogni minuto e il salvataggio tocca solo la voce modificata, così un dispositivo con dati vecchi non cancella le modifiche fatte da un altro","Pausa con fine prima dell'inizio (o uguale): non si può più salvare, compare un avviso","Disdetta senza connessione o con server occupato: messaggio chiaro invece di \"Prenotazione non trovata\"","Dopo l'ultimo orario della giornata l'app si apre sul primo giorno con orari ancora disponibili","Orario sempre calcolato in ora di Roma anche su browser molto vecchi (prima potevano non avviarsi)","Cronologia corretta: la pausa blocca solo gli orari che iniziano al suo interno (cuscinetto), come già faceva l'app"]},
+  { version:"2.15", date:"12/12/2026",
+    summary:"Correzioni dal controllo della v2.14: nessun blocco dopo mezzanotte, sessione Titolare, salvataggi segnalati, controlli del server più completi.",
+    changes:["App aperta oltre la mezzanotte: la data si riseleziona da sola (prima la schermata restava vuota fino alla ricarica)","Dashboard Titolare: una prenotazione con servizio non più in listino non blocca più la schermata","Sessione Titolare/Sviluppatore scaduta (12 ore): l'app torna alla richiesta del PIN invece di mostrare un elenco senza nomi","Pause, ferie, Tutto esaurito e inviti: se il salvataggio sul server non riesce compare un avviso","Il server rifiuta anche prenotazioni in festività, ferie e pause, e limita le prenotazioni: massimo 5 future per numero e 12 nuove ogni ora per connessione","Promemoria WhatsApp: funziona anche con numeri esteri","Rimossi dal codice pubblico il numero dello sviluppatore e il pulsante di test","Orari passati e limite di 1 ora per la disdetta calcolati in ora di Roma (con ora legale e solare) anche se il telefono ha un altro fuso","Server: operazioni del titolare con gestione errori e risposta corretta se non riescono; il registro inviti non viene più sovrascritto da un dispositivo con dati vecchi; la rubrica si aggiorna senza sovrascrivere contatti aggiunti nello stesso istante"]},
   { version:"2.14", date:"10/12/2026",
     summary:"Controllo completo e correzioni: pause, prenotazioni simultanee, privacy e sicurezza.",
-    changes:["Le pause bloccano ogni servizio che le attraversa, non solo quello che inizia durante la pausa","Disdette, rubrica e cancellazione cliente non fanno più perdere prenotazioni arrivate nello stesso istante","Fedeltà: in rubrica, dopo la soglia (default 10, regolabile dal titolare) compare il tasto \"Avvisa\" (WhatsApp, solo con consenso) con messaggio generico e data dell'avviso; Prenotazioni più vecchie di 12 mesi cancellate in automatico; la rubrica clienti non scade mai e si elimina solo a mano","Chi cerca un numero per disdire vede solo nome abbreviato; limite di tentativi anche sulla disdetta","Le visite in rubrica contano solo gli appuntamenti già avvenuti (anche per i clienti appena prenotati, che prima contavano le prenotazioni future); eliminare una prenotazione dal titolare toglie anche la visita, il nome resta","Server: dati ricevuti controllati, nessun dettaglio tecnico negli errori, data di oggi sempre in ora di Roma","App aperta oltre la mezzanotte: i giorni si aggiornano da soli"]},
+    changes:["La pausa è un cuscinetto: blocca solo gli orari che iniziano durante la pausa, non i servizi che iniziano prima","Disdette, rubrica e cancellazione cliente non fanno più perdere prenotazioni arrivate nello stesso istante","Fedeltà: in rubrica, dopo la soglia (default 10, regolabile dal titolare) compare il tasto \"Avvisa\" (WhatsApp, solo con consenso) con messaggio generico e data dell'avviso; Prenotazioni più vecchie di 12 mesi cancellate in automatico; la rubrica clienti non scade mai e si elimina solo a mano","Chi cerca un numero per disdire vede solo nome abbreviato; limite di tentativi anche sulla disdetta","Le visite in rubrica contano solo gli appuntamenti già avvenuti (anche per i clienti appena prenotati, che prima contavano le prenotazioni future); eliminare una prenotazione dal titolare toglie anche la visita, il nome resta","Server: dati ricevuti controllati, nessun dettaglio tecnico negli errori, data di oggi sempre in ora di Roma","App aperta oltre la mezzanotte: i giorni si aggiornano da soli"]},
   { version:"2.13", date:"10/12/2026",
     summary:"La rubrica è salvata a parte: cancellando le prenotazioni i nomi restano. Ogni cliente si può eliminare; la rubrica non scade mai da sola.",
     changes:["Rubrica permanente sul server","Tasto elimina cliente","Nessuna scadenza automatica della rubrica","Informativa privacy aggiornata"]},
@@ -1470,6 +1507,7 @@ let state = {
   cancelError: "",
   pushError: "",
   showPrivacy: false,
+  qrOpen: false,
   formPrivacy: false,
   formMarketing: false,
   cancelPhone: "",
@@ -1499,6 +1537,21 @@ function isOnVacation(d){
 
 function isClosedDate(d){
   return SHOP.closedDays.includes(d.getDay()) || SHOP.closedDates.includes(dateKey(d)) || isOnVacation(d);
+}
+
+// Se la data scelta non è più tra i giorni prenotabili (o è chiusa), sceglie il primo giorno aperto.
+function ensureSelectedDate(){
+  if(days.some(d => dateKey(d) === state.selectedDate && !isClosedDate(d))) return;
+  state.selectedDate = dateKey(firstUsefulDay()); state.selectedSlot = null;
+}
+// Oggi conta solo se c'è ancora almeno un orario che non è già passato.
+function dayHasTime(d){
+  const k = dateKey(d);
+  return k !== romeNow().key || slotsForDate().some(sl => !isPastSlot(k, sl));
+}
+// Primo giorno aperto con orari ancora disponibili (altrimenti il primo aperto).
+function firstUsefulDay(){
+  return days.find(d => !isClosedDate(d) && dayHasTime(d)) || days.find(d => !isClosedDate(d)) || days[0];
 }
 
 function nextDays(openCount){
@@ -1548,16 +1601,6 @@ function minutesToSlot(min){
   return pad(h)+":"+pad(m);
 }
 
-function slotsOccupiedBy(startSlot, durMin){
-  const startMin = slotToMinutes(startSlot);
-  const count = Math.ceil(durMin/15);
-  const out = [];
-  for(let i=0;i<count;i++){
-    out.push(minutesToSlot(startMin + i*15));
-  }
-  return out;
-}
-
 // Closing boundaries, with a 30-minute grace margin for the last booking of each window
 const MORNING_START = 9*60;      // 9:00
 const MORNING_CLOSE = 12*60+30;  // 12:30
@@ -1568,12 +1611,38 @@ const EVENING_CLOSE_GRACE = EVENING_CLOSE + 30; // 19:30
 
 // Se dateStr è la data di oggi, controlla che lo slot non sia già passato
 // rispetto all'orario attuale del dispositivo.
+// Data e ora attuali in Italia (come fa il server), anche se il telefono ha un altro fuso.
+// Intl applica da solo l'ora legale/solare di Roma.
+let _romeFmt = null;
+function romeParts(ms){
+  try {
+    if(!_romeFmt) _romeFmt = new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+    const p = _romeFmt.formatToParts(new Date(ms));
+    const g = t => +p.find(x=>x.type===t).value;
+    return { y:g("year"), m:g("month"), d:g("day"), h:g("hour"), mi:g("minute") };
+  } catch(e) { // browser senza supporto ai fusi orari: si usa l'orologio del telefono
+    const d = new Date(ms);
+    return { y:d.getFullYear(), m:d.getMonth()+1, d:d.getDate(), h:d.getHours(), mi:d.getMinutes() };
+  }
+}
+function romeNow(){
+  try {
+    const t = romeParts(Date.now());
+    return { key: t.y+"-"+pad(t.m)+"-"+pad(t.d), min: t.h*60+t.mi };
+  } catch(e) {
+    const n = new Date();
+    return { key: dateKey(n), min: n.getHours()*60+n.getMinutes() };
+  }
+}
+// Scarto di Roma rispetto a UTC in minuti (60 inverno, 120 ora legale) nell'istante dato.
+function romeOffset(ms){
+  const t = romeParts(ms);
+  return (Date.UTC(t.y, t.m-1, t.d, t.h, t.mi) - Math.floor(ms/60000)*60000) / 60000;
+}
 function isPastSlot(dateStr, startSlot){
-  const now = new Date();
-  const todayKey = dateKey(now);
-  if(dateStr !== todayKey) return false;
-  const nowMin = now.getHours()*60 + now.getMinutes();
-  return slotToMinutes(startSlot) <= nowMin;
+  const n = romeNow();
+  if(dateStr !== n.key) return false;
+  return slotToMinutes(startSlot) <= n.min;
 }
 
 function canFit(dateStr, startSlot, durMin){
@@ -1636,20 +1705,30 @@ async function loginServer(role, pin){
 }
 
 // Se il server risponde 401 (token scaduto) torna alla schermata di accesso giusta.
+// Sessione Titolare/Sviluppatore scaduta o non più valida: torna alla richiesta del PIN.
+function lockOwner(msg){
+  memOwnerAuth = null;
+  state.ownerUnlocked = false; state.devMode = false;
+  state.manualContacts = []; state.invitedLog = {};
+  try { localStorage.removeItem(CONTACTS_STORAGE_KEY); localStorage.removeItem(INVITED_STORAGE_KEY); } catch(e) {}
+  state.pinError = true; state.pinMsg = msg || "Sessione scaduta: inserisci di nuovo il PIN.";
+  render();
+  refreshBookingsQuiet().then(() => render()); // torna all'elenco senza nomi
+}
+
+// Se il server risponde 401 (token scaduto) torna alla schermata di accesso giusta.
 function onUnauthorized(){
-  if(storedAuth("owner")){
-    memOwnerAuth = null;
-    state.ownerUnlocked = false; state.devMode = false;
-  } else {
-    localStorage.removeItem(AUTH_KEYS.client);
-    state.appUnlocked = false;
-  }
+  if(state.ownerUnlocked){ lockOwner(); return; }
+  localStorage.removeItem(AUTH_KEYS.client);
+  state.appUnlocked = false;
   render();
 }
 const _fetch = window.fetch.bind(window);
 window.fetch = async (url, opts) => {
   const r = await _fetch(url, opts);
-  if(r.status === 401 && typeof url === "string" && url.startsWith("/api/") && !url.startsWith("/api/auth")) onUnauthorized();
+  const isApi = typeof url === "string" && url.startsWith("/api/") && !url.startsWith("/api/auth");
+  if(r.status === 401 && isApi) onUnauthorized();
+  else if(r.status === 403 && isApi && state.ownerUnlocked) lockOwner(); // il server non riconosce più il Titolare
   return r;
 };
 
@@ -1774,32 +1853,50 @@ async function fetchBreaks(){
     if(!res.ok) throw new Error("risposta non ok");
     const data = await res.json();
     state.breaks = { ...DEFAULT_BREAKS, ...(data.breaks || {}) };
+    state.breaksAt = Date.now();
     saveBreaksLocal();
   } catch(e) {
-    flashToast("⚠️ Pause/ferie: salvataggio non riuscito");
+    flashToast("⚠️ Pause/ferie: caricamento non riuscito");
     console.warn("Pause: database non disponibile, uso la copia locale:", e);
     state.breaks = { ...DEFAULT_BREAKS, ...loadBreaksLocal() };
   }
   days = nextDays(14); // ricalcola con le ferie aggiornate
-  if(!days.some(d => dateKey(d) === state.selectedDate && !isClosedDate(d))){
-    const first = days.find(d => !isClosedDate(d)) || days[0];
-    state.selectedDate = dateKey(first); state.selectedSlot = null;
-  }
+  ensureSelectedDate();
   render();
 }
 
-async function syncBreaks(){
+// Rilegge pause, ferie e "Tutto esaurito" dal server senza avvisi né ridisegni.
+async function refreshBreaksQuiet(){
+  try {
+    const res = await fetch(BREAKS_API_URL, { method: "GET", headers: apiHeaders() });
+    if(!res.ok) throw new Error("risposta non ok");
+    const data = await res.json();
+    state.breaks = { ...DEFAULT_BREAKS, ...(data.breaks || {}) };
+    state.breaksAt = Date.now();
+    saveBreaksLocal();
+    days = nextDays(14);
+    ensureSelectedDate();
+  } catch(e) { console.warn("Pause: aggiornamento non riuscito:", e); }
+}
+
+// keys: le voci modificate da inviare (pausa mattina/pomeriggio, ferie, esaurito, soglia); il server lascia le altre come sono.
+async function syncBreaks(keys){
   saveBreaksLocal();
+  const part = {};
+  for(const k of (keys || Object.keys(state.breaks))) if(k in state.breaks) part[k] = state.breaks[k];
   try {
     const res = await fetch(BREAKS_API_URL, {
       method: "PUT",
       headers: apiHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ breaks: state.breaks }),
+      body: JSON.stringify({ breaks: part }),
     });
     if(!res.ok) throw new Error("risposta non ok");
   } catch(e) {
     console.warn("Impossibile sincronizzare le pause col database condiviso:", e);
+    flashToast("⚠️ Pause/ferie non salvate sul server: controlla la connessione e riprova");
+    return false;
   }
+  return true;
 }
 
 // Controlla se un dato slot (HH:MM) cade dentro una pausa attiva.
@@ -1932,7 +2029,7 @@ async function fetchInvited(){
     state.invitedLog = data.invited || {};
     saveInvitedLocal();
   } catch(e) {
-    flashToast("⚠️ Invito: salvataggio non riuscito");
+    flashToast("⚠️ Inviti: caricamento non riuscito");
     console.warn("Inviti: database non disponibile, uso la copia locale:", e);
     state.invitedLog = loadInvitedLocal();
   }
@@ -1947,11 +2044,12 @@ async function markAvviso(phone){
     const res = await fetch(INVITED_API_URL, {
       method: "PUT",
       headers: apiHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ invited: state.invitedLog }),
+      body: JSON.stringify({ invited: { ["avv:" + toWhatsappNumber(phone)]: state.invitedLog["avv:" + toWhatsappNumber(phone)] } }),
     });
     if(!res.ok) throw new Error("risposta non ok");
   } catch(e) {
     console.warn("Impossibile sincronizzare l'avviso col database condiviso:", e);
+    flashToast("⚠️ Avviso non salvato sul server: riprova");
   }
   render();
 }
@@ -1963,18 +2061,18 @@ async function markInvited(phone){
     const res = await fetch(INVITED_API_URL, {
       method: "PUT",
       headers: apiHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ invited: state.invitedLog }),
+      body: JSON.stringify({ invited: { [key]: state.invitedLog[key] } }),
     });
     if(!res.ok) throw new Error("risposta non ok");
   } catch(e) {
     console.warn("Impossibile sincronizzare gli inviti col database condiviso:", e);
+    flashToast("⚠️ Invito non salvato sul server: riprova");
   }
 }
 
 /* ================= INIT ================= */
 let days = nextDays(14);
-const firstOpenDay = days.find(d => !isClosedDate(d));
-state.selectedDate = dateKey(firstOpenDay || days[0]);
+state.selectedDate = dateKey(firstUsefulDay());
 state.bookings = loadBookingsLocal(); // mostra subito la copia locale, poi aggiorna dal server
 state.breaks = { ...DEFAULT_BREAKS, ...loadBreaksLocal() };
 state.manualContacts = loadContactsLocal();
@@ -2102,6 +2200,7 @@ function unseenCount(){
 
 /* ---------- CLIENT VIEW ---------- */
 function renderClientView(main){
+  ensureSelectedDate();
   // Date picker
   const dateSection = document.createElement("div");
   dateSection.innerHTML = `<div class="section-label">SCEGLI IL GIORNO</div>`;
@@ -2165,7 +2264,7 @@ function renderClientView(main){
   const timeSection = document.createElement("div");
   timeSection.innerHTML = `<div class="section-label">ORARI DISPONIBILI</div>`;
 
-  const dObj = days.find(d=>dateKey(d)===state.selectedDate);
+  const dObj = days.find(d=>dateKey(d)===state.selectedDate) || days[0];
   if(isClosedDate(dObj)){
     timeSection.innerHTML += `<div class="closed-note">Negozio chiuso in questo giorno.</div>`;
   } else if(isSoldOut(state.selectedDate)){
@@ -2482,7 +2581,7 @@ function buildTomorrowPanel(){
       const row = document.createElement("div");
       row.className = "tomorrow-row";
       row.innerHTML = `<div><b>${b.time}</b> · ${esc(b.name)}<br><span style="color:var(--grey-light);font-size:12px;">${svc ? svc.name : ""}</span></div>
-        ${reminded[b.id] ? '<div class="tomorrow-done">✓ Ricordato</div>' : `<a class="icon-btn" target="_blank" rel="noopener" href="https://wa.me/39${phoneKey(b.phone)}?text=${msg}">Ricorda</a>`}`;
+        ${reminded[b.id] ? '<div class="tomorrow-done">✓ Ricordato</div>' : `<a class="icon-btn" target="_blank" rel="noopener" href="https://wa.me/${toWhatsappNumber(b.phone)}?text=${msg}">Ricorda</a>`}`;
       const link = row.querySelector("a.icon-btn");
       if(link) link.addEventListener("click", () => { markReminded(b.id); setTimeout(render, 400); });
       card.appendChild(row);
@@ -2504,14 +2603,16 @@ const isSoldOut = (key, half) => {
   if(l.includes(key)) return true;
   return half ? l.includes(key+"|"+half) : (l.includes(key+"|m") && l.includes(key+"|p"));
 };
-function toggleSoldOut(key, half){
+async function toggleSoldOut(key, half){
+  // Prima rilegge dal server (se i dati hanno più di 20 secondi), così non cancella quanto segnato da un altro dispositivo.
+  if(Date.now() - (state.breaksAt || 0) > 20000) await refreshBreaksQuiet();
   const today = dateKey(new Date());
   const m = isSoldOut(key,"m"), p = isSoldOut(key,"p");
   const next = { m: half==="m" ? !m : m, p: half==="p" ? !p : p };
   const list = (state.breaks.soldOut || []).filter(k => k >= today && k.slice(0,10) !== key);
   ["m","p"].forEach(h => { if(next[h]) list.push(key+"|"+h); });
   state.breaks = { ...state.breaks, soldOut: list };
-  render(); syncBreaks();
+  render(); await syncBreaks(["soldOut"]);
 }
 
 // Solo Titolare: calendario mensile, M = mattina, P = pomeriggio.
@@ -2592,12 +2693,14 @@ function renderBreaksSection(){
     const endInput = row.querySelector(`#breakEnd_${key}`);
 
     const commit = async () => {
-      state.breaks[key] = {
-        enabled: toggle.checked,
-        start: startInput.value || b.start,
-        end: endInput.value || b.end,
-      };
-      await syncBreaks();
+      const st = startInput.value || b.start, en = endInput.value || b.end;
+      if(toggle.checked && slotToMinutes(en) <= slotToMinutes(st)){
+        flashToast("⚠️ La pausa deve finire dopo l'inizio");
+        render();
+        return;
+      }
+      state.breaks[key] = { enabled: toggle.checked, start: st, end: en };
+      await syncBreaks([key]);
       render();
     };
 
@@ -2657,7 +2760,7 @@ function renderVacationSection(){
       endInput.value = start;
     }
     state.breaks.vacation = { enabled: toggle.checked, start, end };
-    await syncBreaks();
+    await syncBreaks(["vacation"]);
     render();
   };
 
@@ -2693,6 +2796,256 @@ function formatCreatedAt(iso){
   if(isNaN(d.getTime())) return "";
   const h = pad(d.getHours()), m = pad(d.getMinutes());
   return d.getDate()+" "+MONTHS[d.getMonth()]+" alle "+h+":"+m;
+}
+
+// ---------- QR code (nessuna libreria esterna: funziona anche senza internet) ----------
+// Genera il codice a partire da un testo (byte, correzione errori livello M, versioni 1-10 = fino a 213 caratteri).
+const QR = (() => {
+  const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
+  const NUM_BLOCKS    = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const EXP = new Array(512), LOG = new Array(256);
+  (() => { let x = 1; for(let i = 0; i < 255; i++){ EXP[i] = x; LOG[x] = i; x <<= 1; if(x & 0x100) x ^= 0x11D; } for(let i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; })();
+  const mul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+  function generator(deg){
+    let p = [1];
+    for(let i = 0; i < deg; i++){
+      const n = new Array(p.length + 1).fill(0);
+      for(let j = 0; j < p.length; j++){ n[j] ^= p[j]; n[j + 1] ^= mul(p[j], EXP[i]); }
+      p = n;
+    }
+    return p;
+  }
+  function remainder(data, gen){
+    const ecc = gen.length - 1, r = new Array(ecc).fill(0);
+    for(const b of data){
+      const f = b ^ r.shift(); r.push(0);
+      for(let i = 0; i < ecc; i++) r[i] ^= mul(gen[i + 1], f);
+    }
+    return r;
+  }
+  const rawModules = v => {
+    let r = (16 * v + 128) * v + 64;
+    if(v >= 2){ const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if(v >= 7) r -= 36; }
+    return r;
+  };
+  const dataWords = v => Math.floor(rawModules(v) / 8) - ECC_PER_BLOCK[v] * NUM_BLOCKS[v];
+  const MASKS = [
+    (x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+    (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0,
+  ];
+
+  function matrix(text){
+    const bytes = [];
+    const u = unescape(encodeURIComponent(String(text)));
+    for(let i = 0; i < u.length; i++) bytes.push(u.charCodeAt(i));
+    let v = 1;
+    while(v <= 10 && dataWords(v) * 8 < 4 + (v < 10 ? 8 : 16) + 8 * bytes.length) v++;
+    if(v > 10) throw new Error("Testo troppo lungo per il QR code");
+
+    // 1) dati + riempimento
+    const bits = [];
+    const put = (val, n) => { for(let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataWords(v) * 8;
+    put(0, Math.min(4, cap - bits.length));
+    while(bits.length % 8) bits.push(0);
+    for(let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    const words = [];
+    for(let i = 0; i < bits.length; i += 8) words.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+
+    // 2) blocchi, correzione errori, interleaving
+    const raw = Math.floor(rawModules(v) / 8), nb = NUM_BLOCKS[v], eb = ECC_PER_BLOCK[v];
+    const shortCount = nb - raw % nb, shortLen = Math.floor(raw / nb) - eb, gen = generator(eb);
+    const blocks = []; let k = 0;
+    for(let i = 0; i < nb; i++){
+      const d = words.slice(k, k + shortLen + (i < shortCount ? 0 : 1)); k += d.length;
+      blocks.push({ d, e: remainder(d, gen) });
+    }
+    const out = [];
+    for(let i = 0; i <= shortLen; i++) blocks.forEach(b => { if(i < b.d.length) out.push(b.d[i]); });
+    for(let i = 0; i < eb; i++) blocks.forEach(b => out.push(b.e[i]));
+
+    // 3) disegno
+    const size = v * 4 + 17;
+    const m = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const setF = (x, y, d) => { m[y][x] = d; fn[y][x] = true; };
+    for(let i = 0; i < size; i++){ setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => {
+      for(let dy = -4; dy <= 4; dy++) for(let dx = -4; dx <= 4; dx++){
+        const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+        if(x >= 0 && x < size && y >= 0 && y < size) setF(x, y, d !== 2 && d !== 4);
+      }
+    };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    if(v >= 2){
+      const n = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2;
+      const pos = [6]; for(let p = size - 7; pos.length < n; p -= step) pos.splice(1, 0, p);
+      for(let i = 0; i < n; i++) for(let j = 0; j < n; j++){
+        if((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) continue;
+        for(let dy = -2; dy <= 2; dy++) for(let dx = -2; dx <= 2; dx++) setF(pos[i] + dx, pos[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }
+    }
+    const formatBits = mask => {
+      const data = 0 << 3 | mask; // livello M = 0
+      let rem = data; for(let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const bits15 = (data << 10 | rem) ^ 0x5412, bit = i => ((bits15 >>> i) & 1) !== 0;
+      for(let i = 0; i <= 5; i++) setF(8, i, bit(i));
+      setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+      for(let i = 9; i < 15; i++) setF(14 - i, 8, bit(i));
+      for(let i = 0; i < 8; i++) setF(size - 1 - i, 8, bit(i));
+      for(let i = 8; i < 15; i++) setF(8, size - 15 + i, bit(i));
+      setF(8, size - 8, true);
+    };
+    formatBits(0);
+    if(v >= 7){
+      let rem = v; for(let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+      const vb = v << 12 | rem;
+      for(let i = 0; i < 18; i++){ const b = ((vb >>> i) & 1) !== 0, a = size - 11 + i % 3, c = Math.floor(i / 3); setF(a, c, b); setF(c, a, b); }
+    }
+    // dati a zig-zag
+    let i = 0;
+    for(let right = size - 1; right >= 1; right -= 2){
+      if(right === 6) right = 5;
+      for(let vert = 0; vert < size; vert++) for(let j = 0; j < 2; j++){
+        const x = right - j, y = (((right + 1) & 2) === 0) ? size - 1 - vert : vert;
+        if(!fn[y][x] && i < out.length * 8){ m[y][x] = ((out[i >>> 3] >>> (7 - (i & 7))) & 1) !== 0; i++; }
+      }
+    }
+    // maschera con penalità minima
+    const applyMask = mk => { for(let y = 0; y < size; y++) for(let x = 0; x < size; x++) if(!fn[y][x] && MASKS[mk](x, y)) m[y][x] = !m[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      const lines = [];
+      for(let y = 0; y < size; y++){ let r = "", c = ""; for(let x = 0; x < size; x++){ r += m[y][x] ? "1" : "0"; c += m[x][y] ? "1" : "0"; if(m[y][x]) dark++; } lines.push(r, c); }
+      for(const s of lines){
+        let run = 1;
+        for(let a = 1; a <= s.length; a++){ if(a < s.length && s[a] === s[a - 1]) run++; else { if(run >= 5) p += 3 + run - 5; run = 1; } }
+        for(const pat of ["10111010000", "00001011101"]) for(let a = s.indexOf(pat); a >= 0; a = s.indexOf(pat, a + 1)) p += 40;
+      }
+      for(let y = 0; y < size - 1; y++) for(let x = 0; x < size - 1; x++){ const c = m[y][x]; if(c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3; }
+      p += (Math.ceil(Math.abs(dark * 20 - size * size * 10) / (size * size)) - 1) * 10;
+      return p;
+    };
+    let best = 0, bestP = Infinity;
+    for(let mk = 0; mk < 8; mk++){ applyMask(mk); formatBits(mk); const p = penalty(); if(p < bestP){ best = mk; bestP = p; } applyMask(mk); }
+    applyMask(best); formatBits(best);
+    return m;
+  }
+
+  // Disegno vettoriale nitido (nero su bianco, con il margine bianco richiesto dai lettori)
+  function svg(text, quiet = 4){
+    const m = matrix(text), n = m.length, t = n + quiet * 2;
+    let d = "";
+    for(let y = 0; y < n; y++){
+      for(let x = 0; x < n; ){
+        if(m[y][x]){ let w = 1; while(x + w < n && m[y][x + w]) w++; d += `M${x + quiet} ${y + quiet}h${w}v1h-${w}z`; x += w; } else x++;
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  // Immagine PNG (canvas) di almeno `px` pixel di lato
+  function png(text, px = 1024, quiet = 4){
+    const m = matrix(text), n = m.length, t = n + quiet * 2, s = Math.max(1, Math.floor(px / t));
+    const c = document.createElement("canvas"); c.width = c.height = t * s;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
+    for(let y = 0; y < n; y++) for(let x = 0; x < n; x++) if(m[y][x]) g.fillRect((x + quiet) * s, (y + quiet) * s, s, s);
+    return c;
+  }
+  return { matrix, svg, png };
+})();
+
+function renderQrSection(){
+  const wrap = document.createElement("div");
+  wrap.className = "qr-section";
+  const label = document.createElement("div");
+  label.style.cursor = "pointer";
+  label.innerHTML = `<div class="section-label" style="margin:22px 0 12px 0;">${state.qrOpen ? "▾" : "▸"} QR CODE DEL SITO</div>`;
+  label.querySelector(".section-label").onclick = () => { state.qrOpen = !state.qrOpen; render(); };
+  wrap.appendChild(label);
+  if(!state.qrOpen) return wrap;
+
+  let svg = "";
+  try { svg = QR.svg(SHOP.bookingLink); } catch(e) { console.warn("QR code non creato:", e); }
+  const box = document.createElement("div");
+  box.className = "qr-box";
+  if(!svg){
+    box.innerHTML = `<div class="empty-note">Non riesco a creare il QR code per questo indirizzo.</div>`;
+    wrap.appendChild(box);
+    return wrap;
+  }
+  box.innerHTML = `
+    <div class="qr-img">${svg}</div>
+    <div class="qr-link">${esc(SHOP.bookingLink)}</div>
+    <div class="qr-hint">I clienti inquadrano il codice con la fotocamera del telefono e aprono la pagina per prenotare.</div>
+    <div class="qr-actions">
+      <button class="btn-primary" id="qrSave">⬇️ Salva / condividi immagine</button>
+      <button class="btn-secondary" id="qrPrintBtn">🖨️ Stampa locandina</button>
+      <button class="btn-secondary" id="qrCopy">🔗 Copia link</button>
+    </div>`;
+  box.querySelector("#qrSave").onclick = saveQrImage;
+  box.querySelector("#qrPrintBtn").onclick = printQr;
+  box.querySelector("#qrCopy").onclick = copyBookingLink;
+  wrap.appendChild(box);
+  return wrap;
+}
+
+// Salva il QR come immagine PNG; dove il telefono lo permette apre direttamente il menu Condividi.
+async function saveQrImage(){
+  try {
+    const canvas = QR.png(SHOP.bookingLink, 1024);
+    const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+    const file = new File([blob], "qr-hairevolution.png", { type: "image/png" });
+    if(navigator.canShare && navigator.canShare({ files: [file] })){
+      await navigator.share({ files: [file], title: "QR code HairEvolution" });
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "qr-hairevolution.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch(e) {
+    if(e && e.name === "AbortError") return; // l'utente ha chiuso il menu Condividi
+    flashToast("⚠️ Immagine non creata: riprova");
+  }
+}
+
+// Stampa una locandina con il QR code (si può anche salvare come PDF dalla finestra di stampa).
+function printQr(){
+  let svg = "";
+  try { svg = QR.svg(SHOP.bookingLink); } catch(e) { flashToast("⚠️ QR code non creato"); return; }
+  const old = document.getElementById("qrPrint");
+  if(old) old.remove();
+  const box = document.createElement("div");
+  box.id = "qrPrint";
+  box.innerHTML = `
+    <div class="qp-title">HairEvolution</div>
+    <div class="qp-sub">Prenota il tuo appuntamento online</div>
+    <div class="qp-qr">${svg}</div>
+    <div class="qp-hint">Inquadra il codice con la fotocamera del telefono</div>
+    <div class="qp-link">${esc(SHOP.bookingLink)}</div>
+    <div class="qp-tel">${esc(SHOP.phoneDisplay)}</div>`;
+  document.body.appendChild(box);
+  const done = () => { box.remove(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  setTimeout(() => window.print(), 60);
+}
+
+async function copyBookingLink(){
+  try {
+    await navigator.clipboard.writeText(SHOP.bookingLink);
+    flashToast("Link copiato");
+  } catch(e) {
+    const t = document.createElement("textarea");
+    t.value = SHOP.bookingLink;
+    document.body.appendChild(t); t.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch(_) {}
+    t.remove();
+    flashToast(ok ? "Link copiato" : "Copia non riuscita: tieni premuto sul link");
+  }
 }
 
 function renderRubricaSection(){
@@ -2737,7 +3090,7 @@ function renderRubricaSection(){
     const n = Math.round(Number(lvRow.querySelector("input").value));
     if(!(n >= 2 && n <= 50)){ flashToast("La soglia deve essere tra 2 e 50"); return; }
     state.breaks = { ...state.breaks, loyaltyVisits: n };
-    syncBreaks(); flashToast("Soglia fedeltà: " + n + " visite"); render();
+    syncBreaks(["loyaltyVisits"]); flashToast("Soglia fedeltà: " + n + " visite"); render();
   };
   wrap.appendChild(lvRow);
   contacts.forEach(c=>{
@@ -2801,9 +3154,11 @@ function phoneKey(p){
 
 function minutesUntilBooking(b){
   const parts = (b.time || "0:0").split(":").map(Number);
-  const start = new Date(b.date + "T00:00:00");
-  start.setHours(parts[0], parts[1], 0, 0);
-  return Math.round((start.getTime() - Date.now()) / 60000);
+  const [y, m, d] = String(b.date).split("-").map(Number);
+  const wall = Date.UTC(y, m - 1, d, parts[0], parts[1]);
+  let at = wall - romeOffset(wall) * 60000;   // istante reale dell'appuntamento, anche attraverso il cambio ora
+  at = wall - romeOffset(at) * 60000;
+  return Math.ceil((at - Date.now()) / 60000);
 }
 
 function findClientBookings(){
@@ -2825,17 +3180,18 @@ async function refreshBookingsQuiet(){
   }
 }
 
-// Ritorna la prenotazione annullata, "late" se manca meno del limite, null se non trovata.
+// Ritorna la prenotazione annullata, "late" se manca meno del limite, "limit" se troppi tentativi, "error" se connessione/server non rispondono, null se non trovata.
 async function cancelBookingByClient(id){
   try {
     const res = await fetch("/api/cancel", { method:"POST", headers: apiHeaders({ "Content-Type":"application/json" }), body: JSON.stringify({ id, phone: state.cancelPhone }) });
     if(res.status === 409) return "late";
     if(res.status === 429) return "limit";
-    if(!res.ok) return null;
+    if(res.status === 404) return null;
+    if(!res.ok) return "error";
     const data = await res.json();
     await refreshBookingsQuiet();
     return data.booking;
-  } catch(e) { return null; }
+  } catch(e) { return "error"; }
 }
 
 function renderCancelSheet(){
@@ -2952,6 +3308,9 @@ function renderCancelSheet(){
         flashToast("Mancano meno di 1 ora: chiama il negozio");
       } else if(result === "limit"){
         flashToast("Troppi tentativi: riprova tra 15 minuti");
+      } else if(result === "error"){
+        flashToast("Connessione assente o server occupato: riprova tra un istante");
+        render();
       } else if(!result){
         flashToast("Prenotazione non trovata");
         render();
@@ -3162,9 +3521,10 @@ function renderOwnerView(main){
   main.appendChild(renderBreaksSection());
   main.appendChild(renderVacationSection());
   main.appendChild(renderRubricaSection());
+  main.appendChild(renderQrSection());
 
   const buildBookingCard = (b) => {
-    const svc = ALL_SERVICES.find(s=>s.id===b.serviceId);
+    const svc = ALL_SERVICES.find(s=>s.id===b.serviceId) || { name:"Servizio non più in listino", price:0, dur:0 };
     const dObj = new Date(b.date+"T00:00:00");
     const card = document.createElement("div");
     const cancelled = b.status === "cancelled";
@@ -3313,17 +3673,6 @@ function renderOwnerView(main){
   versionWrap.appendChild(versionBtn);
   main.appendChild(versionWrap);
 
-  const devTestWrap = document.createElement("div");
-  devTestWrap.style.textAlign = "center";
-  devTestWrap.style.marginTop = "10px";
-  const devTestBtn = document.createElement("a");
-  devTestBtn.className = "link-btn";
-  devTestBtn.target = "_blank";
-  devTestBtn.rel = "noopener";
-  devTestBtn.textContent = "🧪 Invia messaggio di test (sviluppatore)";
-  devTestBtn.href = `https://wa.me/${SHOP.devPhone}?text=${encodeURIComponent("Test HairEvolution BarberApp v"+APP_VERSION+" — tutto ok!")}`;
-  devTestWrap.appendChild(devTestBtn);
-  main.appendChild(devTestWrap);
 }
 
 function renderChangelogSheet(){
@@ -3487,12 +3836,14 @@ function safeToRerender(){
 }
 async function autoRefresh(){
   if(!state.appUnlocked || document.hidden) return;
+  if(state.ownerUnlocked && !storedAuth("owner")){ lockOwner(); return; } // sessione Titolare scaduta
   // App rimasta aperta oltre la mezzanotte: ricalcola i giorni prenotabili.
   if(days[0] && dateKey(days[0]) !== dateKey(new Date())){
     days = nextDays(14);
-    if(state.selectedDate && !days.some(d => dateKey(d) === state.selectedDate)){ state.selectedDate = null; state.selectedSlot = null; }
+    ensureSelectedDate();
   }
   await refreshBookingsQuiet();
+  await refreshBreaksQuiet();
   if(safeToRerender()){ if(state.ownerUnlocked) await fetchContacts(); else render(); }
 }
 setInterval(() => { if(state.ownerUnlocked) autoRefresh(); }, 60000);

@@ -50,12 +50,21 @@ export async function bump(kv, request, bucket, ttlSec) {
 }
 
 // Minuti mancanti all'appuntamento, in ora di Roma.
-export function minutesUntil(date, time) {
-  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+// Scarto di Roma rispetto a UTC in minuti nell'istante dato: 60 con l'ora solare, 120 con l'ora legale.
+const ROME_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+function romeOffset(ms) {
+  const p = ROME_FMT.formatToParts(new Date(ms));
   const g = (t) => +p.find((x) => x.type === t).value;
-  const now = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute")) / 60000;
+  return (Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute")) - Math.floor(ms / 60000) * 60000) / 60000;
+}
+
+// Minuti reali che mancano a un appuntamento (data e ora di Roma), corretti anche attraverso il cambio ora legale/solare.
+export function minutesUntil(date, time) {
   const [y, m, d] = date.split("-").map(Number), [h, mi] = time.split(":").map(Number);
-  return Date.UTC(y, m - 1, d, h, mi) / 60000 - now;
+  const wall = Date.UTC(y, m - 1, d, h, mi);
+  let at = wall - romeOffset(wall) * 60000;
+  at = wall - romeOffset(at) * 60000;
+  return Math.ceil((at - Date.now()) / 60000);
 }
 
 export function phoneKey(p) {

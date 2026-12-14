@@ -11,8 +11,8 @@
 // Richiede un binding KV chiamato HAIREVOLUTION_KV nelle impostazioni
 // del progetto Cloudflare Pages (Settings > Functions > KV namespace bindings).
 
-import { getRole, isOwner, phoneKey, sleep } from "../_lib/common.js";
-import { validateBooking, overlaps, todayRome } from "../_lib/shop.js";
+import { getRole, isOwner, phoneKey, sleep, limited, bump } from "../_lib/common.js";
+import { validateBooking, overlaps, todayRome, closedReason, MAX_FUTURE_PER_PHONE, MAX_NEW_PER_HOUR } from "../_lib/shop.js";
 
 const KV_KEY = "bookings";
 
@@ -62,12 +62,19 @@ export async function onRequest(context){
     }
 
     if(request.method === "POST"){
+      if(await limited(kv, request, "book", MAX_NEW_PER_HOUR)){
+        return new Response(JSON.stringify({ error: "Troppe prenotazioni in poco tempo. Riprova tra un'ora o chiama il negozio." }), { status: 429, headers });
+      }
       const input = await request.json().catch(() => null);
       const v = validateBooking(input);
       if(v.error){
         return new Response(JSON.stringify({ error: v.error }), { status: 400, headers });
       }
       const settings = await kv.get("breaks", { type: "json" });
+      const closed = closedReason(settings, v.value.date, v.start);
+      if(closed){
+        return new Response(JSON.stringify({ error: closed + ". Scegli un altro orario o un'altra data." }), { status: 409, headers });
+      }
       const sold = (settings && settings.soldOut) || [];
       if(sold.includes(v.value.date) || sold.includes(v.value.date + "|" + (v.start < 13 * 60 ? "m" : "p"))){
         return new Response(JSON.stringify({ error: "Tutto esaurito in questa fascia. Scegli un altro orario o un'altra data." }), { status: 409, headers });
@@ -87,6 +94,11 @@ export async function onRequest(context){
         if(already){
           return new Response(JSON.stringify({ booking: already, bookings: isOwner(role) ? bookings : busyOnly(bookings) }), { status: 201, headers });
         }
+        const today = todayRome();
+        const mine = bookings.filter((x) => x.status !== "cancelled" && x.date >= today && phoneKey(x.phone) === phoneKey(booking.phone)).length;
+        if(mine >= MAX_FUTURE_PER_PHONE){
+          return new Response(JSON.stringify({ error: "Con questo numero hai già " + MAX_FUTURE_PER_PHONE + " prenotazioni future. Disdicine una o chiama il negozio." }), { status: 429, headers });
+        }
         if(overlaps(bookings, booking.date, v.start, v.dur, booking.id)){
           return new Response(JSON.stringify({ error: "Questo orario è appena stato prenotato da un altro cliente. Scegline un altro." }), { status: 409, headers });
         }
@@ -100,6 +112,7 @@ export async function onRequest(context){
           await sleep(60);
           check = await readBookings(kv);
           if(check.some((x) => x.id === booking.id)){
+            try { await bump(kv, request, "book", 3600); } catch(e) { console.error(e); }
             return new Response(JSON.stringify({ booking, bookings: isOwner(role) ? check : busyOnly(check) }), { status: 201, headers });
           }
         }

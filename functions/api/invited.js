@@ -4,7 +4,7 @@
 //
 // Endpoint: /api/invited
 //   GET -> restituisce il registro degli inviti
-//   PUT -> aggiorna il registro
+//   PUT -> aggiunge/aggiorna le voci inviate (le altre restano com'erano)
 //
 // Richiede lo stesso binding KV usato da bookings.js: HAIREVOLUTION_KV
 // (Settings > Functions > KV namespace bindings).
@@ -60,8 +60,13 @@ export async function onRequest(context){
       for(const [k, v] of Object.entries(src).slice(0, 3000)){
         if(k.length <= 40 && (typeof v === "string" || typeof v === "number")) invited[k] = typeof v === "string" ? v.slice(0, 40) : v;
       }
-      await kv.put(KV_KEY, JSON.stringify(invited));
-      return new Response(JSON.stringify({ invited }), { status: 200, headers });
+      // Unisce con quanto già salvato: un dispositivo con dati vecchi non cancella gli inviti di un altro.
+      const cur = await kv.get(KV_KEY, { type: "json" });
+      const merged = { ...(cur && typeof cur === "object" && !Array.isArray(cur) ? cur : {}), ...invited };
+      const keys = Object.keys(merged);
+      for(const k of keys.slice(0, Math.max(0, keys.length - 3000))) delete merged[k];
+      await kv.put(KV_KEY, JSON.stringify(merged));
+      return new Response(JSON.stringify({ invited: merged }), { status: 200, headers });
     }
 
     return new Response(JSON.stringify({ error: "Metodo non supportato" }), { status: 405, headers });

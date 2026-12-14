@@ -4,7 +4,7 @@
 //
 // Endpoint: /api/breaks
 //   GET -> restituisce le pause attuali
-//   PUT -> sovrascrive le pause
+//   PUT -> aggiorna le voci inviate (le altre restano com'erano)
 //
 // Richiede lo stesso binding KV usato da bookings.js: HAIREVOLUTION_KV
 // (Settings > Functions > KV namespace bindings).
@@ -20,23 +20,32 @@ const DEFAULT_BREAKS = {
   loyaltyVisits: 10,
 };
 
-// Controlla e pulisce le pause ricevute: orari HH:MM, date YYYY-MM-DD, elenco "tutto esaurito" limitato.
+// Controlla e pulisce le impostazioni ricevute. Si possono inviare anche solo alcune voci
+// (pause, ferie, soglia fedeltà, tutto esaurito): le altre restano come sono sul server.
 function cleanBreaks(b){
   if(!b || typeof b !== "object" || Array.isArray(b)) return null;
   const time = /^([01]\d|2[0-3]):[0-5]\d$/, day = /^\d{4}-\d{2}-\d{2}$/;
-  const part = (x, def) => ({
-    enabled: !!x && x.enabled === true,
-    start: x && time.test(x.start) ? x.start : def.start,
-    end: x && time.test(x.end) ? x.end : def.end,
-  });
-  const v = b.vacation || {};
-  const out = {
-    morning: part(b.morning, DEFAULT_BREAKS.morning),
-    afternoon: part(b.afternoon, DEFAULT_BREAKS.afternoon),
-    vacation: { enabled: v.enabled === true, start: day.test(v.start) ? v.start : "", end: day.test(v.end) ? v.end : "" },
-  };
-  const lv = Number(b.loyaltyVisits);
-  out.loyaltyVisits = Number.isInteger(lv) && lv >= 2 && lv <= 50 ? lv : 10;
+  const out = {};
+  for(const k of ["morning", "afternoon"]){
+    if(b[k] === undefined) continue;
+    const x = b[k] && typeof b[k] === "object" ? b[k] : {};
+    const p = {
+      enabled: x.enabled === true,
+      start: time.test(x.start) ? x.start : DEFAULT_BREAKS[k].start,
+      end: time.test(x.end) ? x.end : DEFAULT_BREAKS[k].end,
+    };
+    if(p.enabled && p.end <= p.start) return { error: "La pausa deve finire dopo l'inizio" };
+    out[k] = p;
+  }
+  if(b.vacation !== undefined){
+    const v = b.vacation && typeof b.vacation === "object" ? b.vacation : {};
+    out.vacation = { enabled: v.enabled === true, start: day.test(v.start) ? v.start : "", end: day.test(v.end) ? v.end : "" };
+    if(out.vacation.start && out.vacation.end && out.vacation.end < out.vacation.start) out.vacation.end = out.vacation.start;
+  }
+  if(b.loyaltyVisits !== undefined){
+    const lv = Number(b.loyaltyVisits);
+    out.loyaltyVisits = Number.isInteger(lv) && lv >= 2 && lv <= 50 ? lv : 10;
+  }
   if(Array.isArray(b.soldOut)){
     out.soldOut = b.soldOut.filter((k) => typeof k === "string" && /^\d{4}-\d{2}-\d{2}(\|[mp])?$/.test(k)).slice(0, 400);
   }
@@ -81,10 +90,13 @@ export async function onRequest(context){
         return new Response(JSON.stringify({ error: "Accesso riservato al titolare" }), { status: 403, headers });
       }
       const body = await readJson(request);
-      const breaks = cleanBreaks(body && body.breaks);
-      if(!breaks){
-        return new Response(JSON.stringify({ error: "Dati pause non validi" }), { status: 400, headers });
+      const part = cleanBreaks(body && body.breaks);
+      if(!part || part.error){
+        return new Response(JSON.stringify({ error: (part && part.error) || "Dati pause non validi" }), { status: 400, headers });
       }
+      // Unisce con quanto già salvato: un dispositivo con dati vecchi non cancella le voci che non ha toccato.
+      const cur = await kv.get(KV_KEY, { type: "json" });
+      const breaks = { ...DEFAULT_BREAKS, ...(cur && typeof cur === "object" && !Array.isArray(cur) ? cur : {}), ...part };
       await kv.put(KV_KEY, JSON.stringify(breaks));
       return new Response(JSON.stringify({ breaks }), { status: 200, headers });
     }

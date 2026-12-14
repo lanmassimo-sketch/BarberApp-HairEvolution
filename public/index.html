@@ -958,6 +958,20 @@ const SHOP = {
     "2027-12-08", // Immacolata Concezione
     "2027-12-25", // Natale
     "2027-12-26", // Santo Stefano
+    "2027-10-04", // San Francesco
+    "2028-01-01", // Capodanno
+    "2028-01-06", // Epifania
+    "2028-04-17", // Lunedì dell'Angelo
+    "2028-04-25", // Festa della Liberazione
+    "2028-05-01", // Festa del Lavoro
+    "2028-06-02", // Festa della Repubblica
+    "2028-08-15", // Ferragosto
+    "2028-10-04", // San Francesco
+    "2028-10-22", // Festa patronale
+    "2028-11-01", // Ognissanti
+    "2028-12-08", // Immacolata Concezione
+    "2028-12-25", // Natale
+    "2028-12-26", // Santo Stefano
   ]
 };
 
@@ -972,8 +986,8 @@ const PRIVACY = {
   aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.19";
-const APP_VERSION_DATE = "13/12/2026";
+const APP_VERSION = "2.21";
+const APP_VERSION_DATE = "14/12/2026";
 
 const APP_SUMMARY = [
   { title:"Controlli e aggiornamento", text:"Il server controlla ogni prenotazione (data, orario, servizio, nome, telefono) e rifiuta quelle sovrapposte: se due clienti scelgono lo stesso orario, il secondo riceve un avviso e deve sceglierne un altro. Le modifiche del titolare agiscono sull'elenco aggiornato e non cancellano prenotazioni nuove. La dashboard del titolare si aggiorna da sola ogni minuto." },
@@ -982,7 +996,7 @@ const APP_SUMMARY = [
   { title:"QR code del sito", text:"Nella dashboard del Titolare, la sezione \"QR CODE DEL SITO\" mostra il codice che porta i clienti alla pagina di prenotazione (indirizzo = SHOP.bookingLink). Si può salvare come immagine o condividere, stampare come locandina da appendere in negozio oppure copiare come link. Il codice è creato dall'app stessa, senza servizi esterni, e si aggiorna da solo se cambia l'indirizzo." },
   { title:"Accesso e sicurezza", text:"I PIN non sono nel codice: li controlla il server, che dopo il PIN giusto rilascia un accesso (clienti: senza scadenza, ricordato dal dispositivo; Titolare e Sviluppatore: PIN richiesto a ogni accesso). Dopo 10 tentativi sbagliati in 15 minuti l'accesso si blocca. I clienti vedono solo gli orari occupati, mai nomi o telefoni degli altri." },
   { title:"Privacy e promozioni", text:"Nel modulo di prenotazione c'è il link all'informativa privacy, aperta dentro l'app. Oltre alla casella obbligatoria per la prenotazione, c'è una seconda casella facoltativa e non preselezionata per ricevere inviti e promozioni su WhatsApp. In Rubrica Clienti il pulsante \"Invita\" è attivo solo per chi ha dato questo consenso; per gli altri compare \"Senza consenso promozioni\". Per i clienti aggiunti a mano, il titolare spunta la casella solo se il cliente ha acconsentito." },
-  { title:"Giorni disponibili", text:"L'app mostra i prossimi 14 giorni prenotabili. I giorni chiusi (domenica, lunedì, festività 2026 e 2027 e la festa patronale del 22 ottobre) restano visibili ma in grigio e non selezionabili." },
+  { title:"Giorni disponibili", text:"L'app mostra i prossimi 14 giorni prenotabili. I giorni chiusi (domenica, lunedì, festività dal 2026 al 2028 e la festa patronale del 22 ottobre) restano visibili ma in grigio e non selezionabili." },
   { title:"Orari di apertura", text:"Mattina 9:00–12:30, pomeriggio 15:00–19:00. È concesso un margine extra di 30 minuti oltre la chiusura ufficiale, per non perdere l'ultimo cliente della fascia." },
   { title:"Slot occupati", text:"Ogni prenotazione blocca un numero di slot da 15 minuti, arrotondato per difetto rispetto alla durata reale del servizio, con un minimo di 15 minuti bloccati anche per i servizi più brevi." },
   { title:"Alla conferma", text:"Servizio e orario selezionati si azzerano automaticamente dopo ogni prenotazione, così non restano agganciati al tentativo successivo." },
@@ -994,6 +1008,10 @@ const APP_SUMMARY = [
 ];
 
 const CHANGELOG = [
+  { version:"2.21", date:"14/12/2026", summary:"Correzioni.", changes:["Il consenso alle promozioni resta finché non viene tolto (nuovo tasto in Rubrica)","Il badge NUOVA resta visibile finché il titolare è sulla pagina","Festività inserite fino al 2028, compreso il 4 ottobre"] },
+  { version:"2.20", date:"14/12/2026",
+    summary:"Correzioni: accesso Titolare, moduli, agenda senza rete, salvataggi falliti e visite fedeltà.",
+    changes:["La dashboard Titolare non si blocca più se c'è un appuntamento domani","Gli avvisi non cancellano più quanto scritto nei moduli","Senza rete l'agenda non si svuota e compare un avviso","Se pause, ferie o Tutto esaurito non si salvano, la modifica viene annullata","La pulizia delle prenotazioni non azzera le visite fedeltà"]},
   { version:"2.19", date:"13/12/2026",
     summary:"Listino PDF con caratteri più grandi, sempre su una pagina A4.",
     changes:["Listino PDF: voci, prezzi e durate più grandi (circa +26% sulle voci), sempre su una sola pagina A4 con il QR code","Nei documenti c'è ora lo strumento crea_listino.py per rifare il listino quando cambiano prezzi, voci o indirizzo del sito: i caratteri si adattano da soli alla pagina"]},
@@ -1709,6 +1727,7 @@ async function loginServer(role, pin){
 function lockOwner(msg){
   memOwnerAuth = null;
   state.ownerUnlocked = false; state.devMode = false;
+  state.ownerData = false;
   state.manualContacts = []; state.invitedLog = {};
   try { localStorage.removeItem(CONTACTS_STORAGE_KEY); localStorage.removeItem(INVITED_STORAGE_KEY); } catch(e) {}
   state.pinError = true; state.pinMsg = msg || "Sessione scaduta: inserisci di nuovo il PIN.";
@@ -1761,16 +1780,19 @@ function loadBookingsLocal(){
 // (es. app aperta come semplice file locale, senza Netlify Functions attive),
 // usa la copia salvata localmente come rete di sicurezza.
 async function fetchBookings(){
+  const asOwner = !!storedAuth("owner");
   try {
     const res = await fetch(API_URL, { method: "GET", headers: apiHeaders() });
     if(!res.ok) throw new Error("risposta non ok");
     const data = await res.json();
+    if(!asOwner && storedAuth("owner")) return; // risposta vecchia, senza nomi
     state.bookings = data.bookings || [];
+    state.ownerData = asOwner;
     saveBookingsLocal();
     state.offlineMode = false;
   } catch(e) {
     console.warn("Database non disponibile, uso la copia locale:", e);
-    state.bookings = loadBookingsLocal();
+    if(!storedAuth("owner")) state.bookings = loadBookingsLocal(); // il titolare tiene l'agenda già caricata
     state.offlineMode = true;
   }
   render();
@@ -1808,6 +1830,7 @@ async function bookingOp(body, quiet){
     const res = await fetch("/api/bookingops", { method: "POST", headers: apiHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(body) });
     if(!res.ok) throw new Error("risposta non ok");
     state.bookings = (await res.json()).bookings || [];
+    state.ownerData = true;
     saveBookingsLocal();
     return true;
   } catch(e) {
@@ -1854,6 +1877,7 @@ async function fetchBreaks(){
     const data = await res.json();
     state.breaks = { ...DEFAULT_BREAKS, ...(data.breaks || {}) };
     state.breaksAt = Date.now();
+    state.breaksServer = JSON.stringify(state.breaks);
     saveBreaksLocal();
   } catch(e) {
     flashToast("⚠️ Pause/ferie: caricamento non riuscito");
@@ -1873,6 +1897,7 @@ async function refreshBreaksQuiet(){
     const data = await res.json();
     state.breaks = { ...DEFAULT_BREAKS, ...(data.breaks || {}) };
     state.breaksAt = Date.now();
+    state.breaksServer = JSON.stringify(state.breaks);
     saveBreaksLocal();
     days = nextDays(14);
     ensureSelectedDate();
@@ -1881,7 +1906,6 @@ async function refreshBreaksQuiet(){
 
 // keys: le voci modificate da inviare (pausa mattina/pomeriggio, ferie, esaurito, soglia); il server lascia le altre come sono.
 async function syncBreaks(keys){
-  saveBreaksLocal();
   const part = {};
   for(const k of (keys || Object.keys(state.breaks))) if(k in state.breaks) part[k] = state.breaks[k];
   try {
@@ -1891,9 +1915,14 @@ async function syncBreaks(keys){
       body: JSON.stringify({ breaks: part }),
     });
     if(!res.ok) throw new Error("risposta non ok");
+    state.breaksServer = JSON.stringify({ ...JSON.parse(state.breaksServer), ...part });
+    saveBreaksLocal();
   } catch(e) {
     console.warn("Impossibile sincronizzare le pause col database condiviso:", e);
-    flashToast("⚠️ Pause/ferie non salvate sul server: controlla la connessione e riprova");
+    const server = JSON.parse(state.breaksServer);
+    for(const k of Object.keys(part)) state.breaks[k] = server[k];
+    days = nextDays(14); ensureSelectedDate(); render();
+    flashToast("⚠️ Modifica NON salvata: controlla la connessione e riprova");
     return false;
   }
   return true;
@@ -1917,6 +1946,14 @@ function isSlotOnBreak(slot){
 const CONTACTS_API_URL = "/api/contacts";
 const CONTACTS_STORAGE_KEY = "hairevolution_beta_contacts";
 
+async function revokeConsent(phone){
+  try {
+    const res = await fetch(CONTACTS_API_URL, { method: "POST", headers: apiHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ revoke: true, phone }) });
+    if(!res.ok) throw new Error("risposta non ok");
+    state.manualContacts = (await res.json()).contacts || [];
+    saveContactsLocal(); render(); flashToast("Consenso rimosso");
+  } catch(e) { render(); flashToast("⚠️ Consenso non rimosso: controlla la connessione"); }
+}
 function saveContactsLocal(){
   try {
     localStorage.setItem(CONTACTS_STORAGE_KEY, JSON.stringify(state.manualContacts));
@@ -1978,7 +2015,7 @@ function getCombinedContacts(){
     if(!map.has(key)){ fresh.add(key); map.set(key, { name:b.name, phone:b.phone, visits:0, lastDate:null, fromBooking:false, upcoming:false, sortDate:b.date }); }
     if(fresh.has(key)){
       const c = map.get(key);
-      c.marketing = b.marketing === true;
+      c.marketing = c.marketing === true || b.marketing === true;
       if(b.date > (c.sortDate || "")) c.sortDate = b.date;
       // Una visita conta solo se l'appuntamento è già avvenuto (come fa il server)
       if(b.date <= todayKey){ c.visits += 1; c.fromBooking = true; if(!c.lastDate || b.date > c.lastDate) c.lastDate = b.date; }
@@ -2066,7 +2103,7 @@ async function markInvited(phone){
     if(!res.ok) throw new Error("risposta non ok");
   } catch(e) {
     console.warn("Impossibile sincronizzare gli inviti col database condiviso:", e);
-    flashToast("⚠️ Invito non salvato sul server: riprova");
+    render(); flashToast("⚠️ Invito non salvato sul server: riprova");
   }
 }
 
@@ -2075,6 +2112,7 @@ let days = nextDays(14);
 state.selectedDate = dateKey(firstUsefulDay());
 state.bookings = loadBookingsLocal(); // mostra subito la copia locale, poi aggiorna dal server
 state.breaks = { ...DEFAULT_BREAKS, ...loadBreaksLocal() };
+state.breaksServer = JSON.stringify(state.breaks);
 state.manualContacts = loadContactsLocal();
 state.invitedLog = loadInvitedLocal();
 
@@ -2089,14 +2127,16 @@ async function updateApp(btn){
     if(m && m[1] !== APP_VERSION){ location.replace(location.pathname + "?v=" + Date.now()); return; }
     await fetchBookings(); await fetchBreaks();
     if(state.ownerUnlocked){ await fetchContacts(); await fetchInvited(); }
-    flashToast(state.offlineMode ? "⚠️ Dati non aggiornati, riprova" : "App e dati aggiornati");
+    render(); flashToast(state.offlineMode ? "⚠️ Dati non aggiornati, riprova" : "App e dati aggiornati");
   } catch(e) {
     flashToast("⚠️ Connessione assente, riprova");
     btn.disabled = false; btn.textContent = "🔄 Aggiorna app";
   }
 }
 
+const freshIds = new Set(); // prenotazioni da mostrare come NUOVA finché il titolare resta sulla pagina
 function render(){
+  if(state.view !== "titolare" || !state.ownerUnlocked) freshIds.clear();
   const app = document.getElementById("app");
   app.innerHTML = "";
 
@@ -2430,6 +2470,10 @@ function renderBookingSheet(){
   overlay.appendChild(sheet);
 
   sheet.querySelector("#cancelBtn").onclick = () => { state.showForm=false; render(); };
+  sheet.querySelector("#fName").oninput = (e) => { state.formName = e.target.value; };
+  sheet.querySelector("#fPhone").oninput = (e) => { state.formPhone = e.target.value; };
+  sheet.querySelector("#privacyCheck").onchange = (e) => { state.formPrivacy = e.target.checked; };
+  sheet.querySelector("#marketingCheck").onchange = (e) => { state.formMarketing = e.target.checked; };
   sheet.querySelector("#openPrivacy").onclick = () => {
     state.formName = sheet.querySelector("#fName").value;
     state.formPhone = sheet.querySelector("#fPhone").value;
@@ -2465,6 +2509,7 @@ function renderBookingSheet(){
       state.formName = name; state.formPhone = phone; state.formPrivacy = privacyOk; state.formMarketing = marketingOk;
       if(result === "conflict"){ state.showForm = false; state.selectedSlot = null; await refreshBookingsQuiet(); await fetchBreaks(); }
       flashToast(state.pushError || "Prenotazione non riuscita, riprova");
+      confirmBtn.disabled = false; confirmBtn.textContent = "Conferma prenotazione";
       return;
     }
     const booking = state.lastPushed;
@@ -2591,10 +2636,18 @@ function buildTomorrowPanel(){
   return wrap;
 }
 
+let toastTimer;
+function paintToast(){
+  const app = document.getElementById("app");
+  app.querySelectorAll(".toast").forEach(t => t.remove());
+  if(!state.toast) return;
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = state.toast; app.appendChild(t);
+}
 function flashToast(msg){
-  state.toast = msg;
-  render();
-  setTimeout(()=>{ state.toast = null; render(); }, 2200);
+  state.toast = msg; paintToast();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ state.toast = null; paintToast(); }, 2600);
 }
 
 /* ---------- OWNER VIEW ---------- */
@@ -2695,8 +2748,8 @@ function renderBreaksSection(){
     const commit = async () => {
       const st = startInput.value || b.start, en = endInput.value || b.end;
       if(toggle.checked && slotToMinutes(en) <= slotToMinutes(st)){
-        flashToast("⚠️ La pausa deve finire dopo l'inizio");
         render();
+        flashToast("⚠️ La pausa deve finire dopo l'inizio");
         return;
       }
       state.breaks[key] = { enabled: toggle.checked, start: st, end: en };
@@ -3088,9 +3141,9 @@ function renderRubricaSection(){
   lvRow.innerHTML = `<span>Premio fedeltà dopo</span><input type="number" min="2" max="50" value="${LV}" style="width:64px;padding:4px;"><span>visite</span><button type="button" class="icon-btn" style="cursor:pointer;">Salva soglia</button>`;
   lvRow.querySelector("button").onclick = () => {
     const n = Math.round(Number(lvRow.querySelector("input").value));
-    if(!(n >= 2 && n <= 50)){ flashToast("La soglia deve essere tra 2 e 50"); return; }
+    if(!(n >= 2 && n <= 50)){ render(); flashToast("La soglia deve essere tra 2 e 50"); return; }
     state.breaks = { ...state.breaks, loyaltyVisits: n };
-    syncBreaks(["loyaltyVisits"]); flashToast("Soglia fedeltà: " + n + " visite"); render();
+    syncBreaks(["loyaltyVisits"]).then(ok => { if(ok) flashToast("Soglia fedeltà: " + n + " visite"); }); render();
   };
   wrap.appendChild(lvRow);
   contacts.forEach(c=>{
@@ -3128,10 +3181,20 @@ function renderRubricaSection(){
     del.onclick = () => {
       if(state.confirmContact === invitedKey){ state.confirmContact = null; deleteContact(c.phone); return; }
       state.confirmContact = invitedKey;
-      flashToast("Elimina anche le sue prenotazioni");
+      render(); flashToast("Elimina anche le sue prenotazioni");
     };
     row.firstElementChild.style.flex = "1";
     row.appendChild(del);
+    if(c.marketing){
+      const rv = document.createElement("button");
+      rv.type = "button"; rv.className = "link-btn";
+      rv.textContent = state.confirmRevoke === invitedKey ? "Confermi? Togli il consenso" : "Togli consenso promozioni";
+      rv.onclick = () => {
+        if(state.confirmRevoke === invitedKey){ state.confirmRevoke = null; revokeConsent(c.phone); return; }
+        state.confirmRevoke = invitedKey; render();
+      };
+      row.firstElementChild.appendChild(rv);
+    }
     const inviteLink = row.querySelector("a.invite-link");
     if(inviteLink) inviteLink.addEventListener("click", () => { markInvited(c.phone); });
     const avvLink = row.querySelector("a.avv-link");
@@ -3169,13 +3232,17 @@ function findClientBookings(){
 
 // Rilegge l'elenco dal database senza ridisegnare la schermata.
 async function refreshBookingsQuiet(){
+  const asOwner = !!storedAuth("owner");
   try {
     const res = await fetch(API_URL, { method: "GET", headers: apiHeaders() });
     if(!res.ok) throw new Error("risposta non ok");
     const data = await res.json();
+    if(!asOwner && storedAuth("owner")) return;
     state.bookings = data.bookings || [];
+    state.ownerData = asOwner; state.offlineMode = false;
     saveBookingsLocal();
   } catch(e) {
+    state.offlineMode = true;
     console.warn("Impossibile aggiornare le prenotazioni:", e);
   }
 }
@@ -3305,9 +3372,9 @@ function renderCancelSheet(){
       state.cancelBusy = false;
       state.cancelConfirmId = null;
       if(result === "late"){
-        flashToast("Mancano meno di 1 ora: chiama il negozio");
+        render(); flashToast("Mancano meno di 1 ora: chiama il negozio");
       } else if(result === "limit"){
-        flashToast("Troppi tentativi: riprova tra 15 minuti");
+        render(); flashToast("Troppi tentativi: riprova tra 15 minuti");
       } else if(result === "error"){
         flashToast("Connessione assente o server occupato: riprova tra un istante");
         render();
@@ -3371,7 +3438,7 @@ function renderDeleteAllConfirmSheet(){
   sheet.className = "sheet";
   sheet.innerHTML = `
     <h3>Azzerare tutte le prenotazioni?</h3>
-    <div class="sheet-sub">Verranno cancellate <b>tutte e ${state.bookings.length}</b> le prenotazioni, comprese quelle future. L'operazione non è reversibile.</div>
+    <div class="sheet-sub">Verranno cancellate <b>tutte e ${state.bookings.length}</b> le prenotazioni, comprese quelle future. Le visite già fatte restano in rubrica. L'operazione non è reversibile.</div>
     <div class="sheet-actions">
       <button class="btn-secondary" id="cancelDeleteAllBtn">Annulla</button>
       <button class="btn-primary" id="confirmDeleteAllBtn" style="flex:1;background:var(--oxblood);">Sì, azzera tutto</button>
@@ -3404,7 +3471,7 @@ function renderDeleteOldConfirmSheet(){
   sheet.className = "sheet";
   sheet.innerHTML = `
     <h3>Cancellare le prenotazioni vecchie?</h3>
-    <div class="sheet-sub">Verranno cancellate <b>${oldCount}</b> prenotazioni più vecchie di 7 giorni. Quelle recenti e future non vengono toccate. L'operazione non è reversibile.</div>
+    <div class="sheet-sub">Verranno cancellate <b>${oldCount}</b> prenotazioni più vecchie di 7 giorni. Quelle recenti e future non vengono toccate; le visite restano in rubrica. L'operazione non è reversibile.</div>
     <div class="sheet-actions">
       <button class="btn-secondary" id="cancelDeleteOldBtn">Annulla</button>
       <button class="btn-primary" id="confirmDeleteOldBtn" style="flex:1;background:var(--oxblood);">Sì, cancella</button>
@@ -3498,6 +3565,13 @@ function renderOwnerView(main){
     main.appendChild(devBox);
   }
 
+  if(!state.ownerData || state.offlineMode){
+    const n = document.createElement("div");
+    n.className = "empty-note";
+    n.textContent = state.offlineMode ? "⚠️ Connessione assente: agenda non aggiornata. Tocca «Aggiorna app» per riprovare." : "Caricamento agenda…";
+    main.appendChild(n);
+    if(!state.ownerData) return;
+  }
   // mark all as seen once owner opens the dashboard
   const hadUnseen = unseenCount() > 0;
 
@@ -3535,7 +3609,7 @@ function renderOwnerView(main){
           <div class="b-date">${DOW[dObj.getDay()]} ${formatDateLong(dObj)}</div>
           <div class="b-time">${b.time}</div>
         </div>
-        ${cancelled ? '<div class="badge-cancel">DISDETTA</div>' : (!b.seenByOwner ? '<div class="badge-new">NUOVA</div>' : '')}
+        ${cancelled ? '<div class="badge-cancel">DISDETTA</div>' : (!b.seenByOwner || freshIds.has(b.id) ? '<div class="badge-new">NUOVA</div>' : '')}
       </div>
       <div class="b-service">${svc.name} · ${fmtEUR(svc.price)} · ${svc.dur} min</div>
       ${b.createdAt ? `<div class="b-created">Prenotato il ${formatCreatedAt(b.createdAt)}</div>` : ''}
@@ -3624,6 +3698,7 @@ function renderOwnerView(main){
   if(hadUnseen){
     setTimeout(()=>{
       const ids = state.bookings.filter(b=>!b.seenByOwner).map(b=>b.id);
+      ids.forEach(id => freshIds.add(id));
       state.bookings.forEach(b=>b.seenByOwner=true);
       bookingOp({ op:"seen", ids }, true).then(() => render());
     }, 900);
@@ -3742,6 +3817,7 @@ function renderDevGate(app){
       if(r.ok){
         state.appUnlocked = true; state.ownerUnlocked = true; state.devMode = true;
         state.devGateOpen = false; state.devPinError = false; state.view = "titolare";
+        if(!state.ownerData) state.bookings = [];
         render(); refreshAll();
       } else {
         state.devPinError = true; state.devPinMsg = r.error; render();
@@ -3808,6 +3884,7 @@ function renderPinScreen(main){
     const r = await loginServer("owner", field.value);
     if(r.ok){
       state.ownerUnlocked = true; state.pinError = false;
+      if(!state.ownerData) state.bookings = [];
       render(); refreshAll();
     } else {
       state.pinError = true; state.pinMsg = r.error; render();

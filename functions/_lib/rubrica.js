@@ -28,7 +28,8 @@ export async function syncRubrica(kv, forget = []) {
       if (!c) map.set(k, (c = { id: "ct_" + b.id, name: b.name, phone: b.phone, marketing: false, seen: {} }));
       c.seen[b.id] = b.date;
       const at = b.createdAt || "";
-      if (at >= (c.mAt || "")) { c.marketing = b.marketing === true; c.mAt = at; }
+      // Il consenso resta finché non viene tolto: vale la spunta data dopo l'eventuale revoca (mOff).
+      if (b.marketing === true && at > (c.mOff || "")) c.marketing = true;
     }
     out = [];
     for (const [, c] of map) {

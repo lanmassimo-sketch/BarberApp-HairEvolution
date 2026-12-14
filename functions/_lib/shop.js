@@ -34,6 +34,20 @@ export const CLOSED_DATES = [
   "2027-12-08", // Immacolata Concezione
   "2027-12-25", // Natale
   "2027-12-26", // Santo Stefano
+    "2027-10-04", // San Francesco
+    "2028-01-01", // Capodanno
+    "2028-01-06", // Epifania
+    "2028-04-17", // Lunedì dell'Angelo
+    "2028-04-25", // Festa della Liberazione
+    "2028-05-01", // Festa del Lavoro
+    "2028-06-02", // Festa della Repubblica
+    "2028-08-15", // Ferragosto
+    "2028-10-04", // San Francesco
+    "2028-10-22", // Festa patronale
+    "2028-11-01", // Ognissanti
+    "2028-12-08", // Immacolata Concezione
+    "2028-12-25", // Natale
+    "2028-12-26", // Santo Stefano
 ];
 
 // Ritorna un messaggio se la data/orario cade in festività, ferie o pausa del titolare, altrimenti null.

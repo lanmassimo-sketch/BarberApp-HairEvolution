@@ -64,6 +64,13 @@ export async function onRequest(context){
 
     if(request.method === "POST"){
       const input = await readJson(request);
+      if(input && input.revoke === true && typeof input.phone === "string"){
+        await syncRubrica(kv); // il cliente deve essere già salvato in rubrica
+        const off = new Date().toISOString(), k = phoneKey(input.phone);
+        const rv = await updateList(kv, KV_KEY, (list) => list.map((x) => (phoneKey(x.phone) === k ? { ...x, marketing: false, mOff: off } : x)));
+        if(rv.failed) return new Response(JSON.stringify({ error: "Server occupato, riprova tra un istante." }), { status: 503, headers });
+        return new Response(JSON.stringify({ contacts: rv.list }), { status: 200, headers });
+      }
       if(!input || typeof input.name !== "string" || typeof input.phone !== "string"){
         return new Response(JSON.stringify({ error: "Nome e telefono richiesti" }), { status: 400, headers });
       }
@@ -79,7 +86,7 @@ export async function onRequest(context){
         const old = list.find((x) => phoneKey(x.phone) === phoneKey(cphone));
         if(old){
           // Già in rubrica: aggiorna nome e consenso.
-          stored = { ...old, name: cname, marketing: input.marketing === true, mAt: nowIso, addedAt: nowIso.slice(0, 10) };
+          stored = { ...old, name: cname, marketing: old.marketing === true || input.marketing === true, mAt: nowIso, addedAt: nowIso.slice(0, 10) };
           return list.map((x) => (x === old ? stored : x));
         }
         stored = {

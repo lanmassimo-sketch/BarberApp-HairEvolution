@@ -7,6 +7,7 @@
 //   { op: "clear" }                elimina tutte
 import { json, getRole, isOwner, readJson, readList, serverError, sleep } from "../_lib/common.js";
 import { syncRubrica } from "../_lib/rubrica.js";
+import { todayRome } from "../_lib/shop.js";
 
 const KEY = "bookings";
 
@@ -36,10 +37,10 @@ export async function onRequestPost({ request, env }) {
     if (["delete", "purge", "clear"].includes(body.op)) {
       const all = await read(), next = apply(all);
       if (next) {
-        // Le prenotazioni eliminate dal titolare non contano più come visite (passate o future).
+        // Eliminazione singola: la visita non conta più. Pulizia o azzeramento: si tolgono solo le future.
         // Il nome resta in rubrica: il sync lo salva prima che la prenotazione venga tolta.
         const kept = new Set(next.map((b) => b.id));
-        await syncRubrica(kv, all.filter((b) => !kept.has(b.id)).map((b) => b.id));
+        await syncRubrica(kv, all.filter((b) => !kept.has(b.id) && (body.op === "delete" || b.date > todayRome())).map((b) => b.id));
       }
     }
 

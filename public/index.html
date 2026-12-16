@@ -986,14 +986,37 @@ const PRIVACY = {
   aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.21";
-const APP_VERSION_DATE = "14/12/2026";
+const APP_VERSION = "2.23";
+const APP_VERSION_DATE = "16/12/2026";
+
+/* ---- Due indirizzi: clienti (/) e area riservata Titolare/Sviluppatore (/titolare) ----
+   Chi apre il QR del listino vede solo la prenotazione: niente tasto Titolare, niente accesso Sviluppatore.
+   La vera protezione resta sul server (ruoli e PIN): questa separazione serve a non mostrare l'area riservata ai clienti. */
+const AREA = (() => {
+  try {
+    const p = location.pathname.replace(/\/+$/, "").toLowerCase();
+    if(p === "/titolare" || new URLSearchParams(location.search).get("area") === "titolare") return "staff";
+  } catch(e) {}
+  return "client";
+})();
+function selfUrl(){
+  const onStaffPath = location.pathname.replace(/\/+$/, "").toLowerCase() === "/titolare";
+  return location.pathname + (AREA === "staff" && !onStaffPath ? "?area=titolare&v=" : "?v=") + Date.now();
+}
+if(AREA === "staff"){
+  document.title = "Area titolare — HairEvolution";
+  const mr = document.createElement("meta"); mr.name = "robots"; mr.content = "noindex, nofollow"; document.head.appendChild(mr);
+  const at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if(at) at.content = "Area titolare";
+}
+
 
 const APP_SUMMARY = [
   { title:"Controlli e aggiornamento", text:"Il server controlla ogni prenotazione (data, orario, servizio, nome, telefono) e rifiuta quelle sovrapposte: se due clienti scelgono lo stesso orario, il secondo riceve un avviso e deve sceglierne un altro. Le modifiche del titolare agiscono sull'elenco aggiornato e non cancellano prenotazioni nuove. La dashboard del titolare si aggiorna da sola ogni minuto." },
   { title:"Disdette", text:"Se un cliente disdice, la prenotazione resta visibile al titolare con il nome barrato, il badge \"DISDETTA\" e la data e l'ora della disdetta. Lo slot torna libero subito. Le disdette non contano in statistiche, incasso e rubrica; il titolare può eliminarle con il cestino." },
   { title:"Promemoria", text:"L'app non invia messaggi automatici. Dopo la prenotazione il cliente può salvare l'appuntamento sul calendario del telefono (con avvisi 1 giorno e 1 ora prima). Il titolare, nella sezione \"Promemoria di domani\", vede gli appuntamenti del giorno dopo e può ricordarli con un tocco su WhatsApp (invio manuale)." },
   { title:"QR code del sito", text:"Nella dashboard del Titolare, la sezione \"QR CODE DEL SITO\" mostra il codice che porta i clienti alla pagina di prenotazione (indirizzo = SHOP.bookingLink). Si può salvare come immagine o condividere, stampare come locandina da appendere in negozio oppure copiare come link. Il codice è creato dall'app stessa, senza servizi esterni, e si aggiorna da solo se cambia l'indirizzo." },
+  { title:"Invio dei QR via WhatsApp (Sviluppatore)", text:"Nella sezione Sviluppatore ci sono i tasti QR clienti, QR titolare ed Entrambi. Aprono il menu di condivisione del telefono: si sceglie WhatsApp e il contatto, e partono le immagini dei QR con i relativi link (clienti = indirizzo principale, titolare = indirizzo con /titolare). Il PIN non viene mai incluso nel messaggio. Dal computer le immagini vengono salvate e si apre WhatsApp con il testo: vanno allegate a mano." },
+  { title:"Due indirizzi di accesso", text:"I clienti usano l'indirizzo principale (quello del QR code del listino): vedono solo la prenotazione, senza tasto Titolare. Titolare e Sviluppatore usano l'indirizzo con /titolare in fondo (da salvare nei preferiti o sulla schermata Home): lì ci sono Cliente (per prenotare a mano per un cliente), Aggiorna app e Titolare, come nel vecchio accesso: Cliente e Titolare si aprono con il PIN. Il QR code della dashboard e i messaggi ai clienti usano sempre l'indirizzo dei clienti." },
   { title:"Accesso e sicurezza", text:"I PIN non sono nel codice: li controlla il server, che dopo il PIN giusto rilascia un accesso (clienti: senza scadenza, ricordato dal dispositivo; Titolare e Sviluppatore: PIN richiesto a ogni accesso). Dopo 10 tentativi sbagliati in 15 minuti l'accesso si blocca. I clienti vedono solo gli orari occupati, mai nomi o telefoni degli altri." },
   { title:"Privacy e promozioni", text:"Nel modulo di prenotazione c'è il link all'informativa privacy, aperta dentro l'app. Oltre alla casella obbligatoria per la prenotazione, c'è una seconda casella facoltativa e non preselezionata per ricevere inviti e promozioni su WhatsApp. In Rubrica Clienti il pulsante \"Invita\" è attivo solo per chi ha dato questo consenso; per gli altri compare \"Senza consenso promozioni\". Per i clienti aggiunti a mano, il titolare spunta la casella solo se il cliente ha acconsentito." },
   { title:"Giorni disponibili", text:"L'app mostra i prossimi 14 giorni prenotabili. I giorni chiusi (domenica, lunedì, festività dal 2026 al 2028 e la festa patronale del 22 ottobre) restano visibili ma in grigio e non selezionabili." },
@@ -1008,6 +1031,8 @@ const APP_SUMMARY = [
 ];
 
 const CHANGELOG = [
+  { version:"2.23", date:"16/12/2026", summary:"Sezione Sviluppatore: invio dei QR (clienti e titolare) via WhatsApp.", changes:["Nuovi tasti QR clienti, QR titolare ed Entrambi: aprono il menu Condividi e inviano le immagini dei QR con i link","Il QR titolare porta all'indirizzo riservato /titolare; il PIN non viene mai incluso nel messaggio","Dal computer le immagini vengono salvate e si apre WhatsApp con il testo"] },
+  { version:"2.22", date:"15/12/2026", summary:"Accesso separato: clienti da un lato, Titolare e Sviluppatore dall'altro.", changes:["Indirizzo clienti (quello del QR del listino): solo prenotazione, senza tasto Titolare e senza accesso Sviluppatore","Nuovo indirizzo riservato /titolare: PIN Titolare o, con il simbolo 🛠, PIN Sviluppatore; ci sono sempre le schede Cliente (per prenotare a mano) e Titolare, come prima, e si aprono con il PIN","La pagina riservata non viene indicizzata dai motori di ricerca","Nessuna richiesta al server dall'area riservata finché non si inserisce il PIN"] },
   { version:"2.21", date:"14/12/2026", summary:"Correzioni.", changes:["Il consenso alle promozioni resta finché non viene tolto (nuovo tasto in Rubrica)","Il badge NUOVA resta visibile finché il titolare è sulla pagina","Festività inserite fino al 2028, compreso il 4 ottobre"] },
   { version:"2.20", date:"14/12/2026",
     summary:"Correzioni: accesso Titolare, moduli, agenda senza rete, salvataggi falliti e visite fedeltà.",
@@ -1496,7 +1521,7 @@ function storedAuth(kind){
 }
 
 let state = {
-  appUnlocked: !!storedAuth("client"),
+  appUnlocked: AREA === "staff" || !!storedAuth("client"),
   appPinError: false,
   devGateOpen: false,
   devPinError: false,
@@ -1506,7 +1531,7 @@ let state = {
   confirmDeleteAll: false,
   confirmDeleteOld: false,
   rubricaOpen: false,
-  view: "cliente", // cliente | titolare
+  view: AREA === "staff" ? "titolare" : "cliente", // cliente | titolare
   ownerUnlocked: !!storedAuth("owner"),
   pinInput: "",
   pinError: false,
@@ -1732,12 +1757,14 @@ function lockOwner(msg){
   try { localStorage.removeItem(CONTACTS_STORAGE_KEY); localStorage.removeItem(INVITED_STORAGE_KEY); } catch(e) {}
   state.pinError = true; state.pinMsg = msg || "Sessione scaduta: inserisci di nuovo il PIN.";
   render();
+  if(AREA === "staff"){ state.view = "titolare"; return; } // area riservata: resta sul PIN, nessuna richiesta senza accesso
   refreshBookingsQuiet().then(() => render()); // torna all'elenco senza nomi
 }
 
 // Se il server risponde 401 (token scaduto) torna alla schermata di accesso giusta.
 function onUnauthorized(){
   if(state.ownerUnlocked){ lockOwner(); return; }
+  if(AREA === "staff") return; // area riservata: resta sulla schermata del PIN
   localStorage.removeItem(AUTH_KEYS.client);
   state.appUnlocked = false;
   render();
@@ -2121,10 +2148,10 @@ state.invitedLog = loadInvitedLocal();
 async function updateApp(btn){
   btn.disabled = true; btn.textContent = "Controllo in corso...";
   try {
-    const res = await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" });
+    const res = await fetch(selfUrl(), { cache: "no-store" });
     if(!res.ok) throw new Error("risposta non ok");
     const m = (await res.text()).match(/const APP_VERSION = "([^"]+)"/);
-    if(m && m[1] !== APP_VERSION){ location.replace(location.pathname + "?v=" + Date.now()); return; }
+    if(m && m[1] !== APP_VERSION){ location.replace(selfUrl()); return; }
     await fetchBookings(); await fetchBreaks();
     if(state.ownerUnlocked){ await fetchContacts(); await fetchInvited(); }
     render(); flashToast(state.offlineMode ? "⚠️ Dati non aggiornati, riprova" : "App e dati aggiornati");
@@ -2151,7 +2178,9 @@ function render(){
   const main = document.createElement("main");
   main.id = "main";
 
-  if(state.view === "cliente"){
+  if(state.view === "cliente" && AREA === "staff" && !state.ownerUnlocked){
+    renderPinScreen(main); // area riservata: anche la scheda Cliente si apre solo con il PIN
+  } else if(state.view === "cliente"){
     renderClientView(main);
   } else {
     renderOwnerView(main);
@@ -2208,6 +2237,12 @@ function render(){
 
 function renderHeader(){
   const header = document.createElement("header");
+  // Clienti: solo "Aggiorna app". Area riservata: sempre Cliente / Aggiorna / Titolare (come prima); entrambe le schede chiedono il PIN Titolare.
+  const tabs = (AREA === "staff")
+    ? `<button data-v="cliente" class="${state.view==='cliente'?'active':''}">Cliente</button>
+      <button type="button" id="updBtn">🔄 Aggiorna app</button>
+      <button data-v="titolare" class="${state.view==='titolare'?'active':''}">Titolare ${unseenCount()>0 ? '· '+unseenCount() : ''}</button>`
+    : `<button type="button" id="updBtn">🔄 Aggiorna app</button>`;
   header.innerHTML = `
     <div class="brand">
       <h1>HairEvolution</h1>
@@ -2217,9 +2252,7 @@ function renderHeader(){
     </div>
     <div class="gold-rule"></div>
     <div class="segmented" id="segmented">
-      <button data-v="cliente" class="${state.view==='cliente'?'active':''}">Cliente</button>
-      <button type="button" id="updBtn">🔄 Aggiorna app</button>
-      <button data-v="titolare" class="${state.view==='titolare'?'active':''}">Titolare ${unseenCount()>0 ? '· '+unseenCount() : ''}</button>
+      ${tabs}
     </div>
   `;
   const upd = header.querySelector("#updBtn");
@@ -3101,6 +3134,64 @@ async function copyBookingLink(){
   }
 }
 
+// ---------- Sviluppatore: invio dei QR (clienti e titolare) via WhatsApp ----------
+function staffLink(){ return String(SHOP.bookingLink || location.origin).replace(/\/+$/, "") + "/titolare"; }
+
+function qrShareItems(kinds){
+  const all = {
+    clienti:  { file: "qr-clienti.png",  url: SHOP.bookingLink || location.origin, text: SHOP.name + " – prenotazioni online (clienti)" },
+    titolare: { file: "qr-titolare.png", url: staffLink(), text: SHOP.name + " – area titolare (accesso con PIN, il PIN non è in questo messaggio)" },
+  };
+  return kinds.map(k => all[k]);
+}
+
+// Apre il menu Condividi del telefono con le immagini dei QR e i link: si sceglie WhatsApp e il contatto.
+// Dove il telefono non lo permette (computer), salva le immagini e apre WhatsApp con il testo e i link.
+async function sendQrWhatsApp(kinds){
+  try {
+    const items = qrShareItems(kinds);
+    const files = [];
+    for(const it of items){
+      const canvas = QR.png(it.url, 1024);
+      const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+      files.push(new File([blob], it.file, { type: "image/png" }));
+    }
+    const text = items.map(it => it.text + "\n" + it.url).join("\n\n");
+    if(navigator.canShare && navigator.canShare({ files })){
+      await navigator.share({ files, text, title: SHOP.name });
+      return;
+    }
+    files.forEach(f => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    });
+    window.open("https://wa.me/" + (SHOP.ownerPhone || "") + "?text=" + encodeURIComponent(text), "_blank");
+    flashToast("Immagini salvate: allegale al messaggio WhatsApp");
+  } catch(e) {
+    if(e && e.name === "AbortError") return; // chiuso il menu Condividi
+    flashToast("⚠️ Invio non riuscito: riprova");
+  }
+}
+
+function buildQrWhatsAppPanel(){
+  const box = document.createElement("div");
+  box.style.cssText = "margin-top:12px;padding-top:10px;border-top:1px solid var(--line);";
+  box.innerHTML = `
+    <div><b>📲 Invia i QR via WhatsApp</b></div>
+    <div class="qr-hint" style="text-align:left;margin:4px 0 10px;">Si apre il menu di condivisione: scegli WhatsApp e il contatto. Vengono inviate le immagini dei QR con i link. Il PIN non viene mai incluso.</div>
+    <div class="qr-actions">
+      <button class="btn-primary" id="qrWaClienti">👥 QR clienti</button>
+      <button class="btn-primary" id="qrWaTitolare">🔐 QR titolare</button>
+      <button class="btn-secondary" id="qrWaBoth">📲 Entrambi</button>
+    </div>`;
+  box.querySelector("#qrWaClienti").onclick = () => sendQrWhatsApp(["clienti"]);
+  box.querySelector("#qrWaTitolare").onclick = () => sendQrWhatsApp(["titolare"]);
+  box.querySelector("#qrWaBoth").onclick = () => sendQrWhatsApp(["clienti", "titolare"]);
+  return box;
+}
+
 function renderRubricaSection(){
   const wrap = document.createElement("div");
   wrap.className = "rubrica-section";
@@ -3562,6 +3653,7 @@ function renderOwnerView(main){
       <div>Contatti aggiunti manualmente: <b>${(state.manualContacts||[]).length}</b></div>
       <div>Contatti totali in rubrica (auto + manuali): <b>${getCombinedContacts().length}</b></div>
     `;
+    devBox.appendChild(buildQrWhatsAppPanel());
     main.appendChild(devBox);
   }
 
@@ -3843,7 +3935,6 @@ function renderAppGateScreen(app){
       <button class="btn-primary" id="gateGo">Entra</button>
     </div>
     <div class="pin-hint">${state.appPinError ? (state.appPinMsg || "Codice errato, riprova.") : ""}</div>
-    <button class="link-btn" id="devLink" style="opacity:.35;font-size:11px;">🛠</button>
   `;
   app.appendChild(wrap);
   const field = wrap.querySelector("#gateField");
@@ -3858,7 +3949,6 @@ function renderAppGateScreen(app){
     }
   };
   wrap.querySelector("#gateGo").onclick = tryUnlock;
-  wrap.querySelector("#devLink").onclick = () => { state.devGateOpen = true; render(); };
   field.onkeydown = (e) => { if(e.key==="Enter") tryUnlock(); };
 }
 
@@ -3896,7 +3986,7 @@ function renderPinScreen(main){
 }
 
 render();
-if(state.appUnlocked){
+if(state.appUnlocked && (AREA !== "staff" || state.ownerUnlocked)){
   if(!state.ownerUnlocked){
     // su un dispositivo cliente non devono restare copie di contatti e inviti
     try { localStorage.removeItem(CONTACTS_STORAGE_KEY); localStorage.removeItem(INVITED_STORAGE_KEY); } catch(e) {}
@@ -3913,6 +4003,7 @@ function safeToRerender(){
 }
 async function autoRefresh(){
   if(!state.appUnlocked || document.hidden) return;
+  if(AREA === "staff" && !state.ownerUnlocked) return;
   if(state.ownerUnlocked && !storedAuth("owner")){ lockOwner(); return; } // sessione Titolare scaduta
   // App rimasta aperta oltre la mezzanotte: ricalcola i giorni prenotabili.
   if(days[0] && dateKey(days[0]) !== dateKey(new Date())){

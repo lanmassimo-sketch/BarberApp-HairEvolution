@@ -986,7 +986,7 @@ const PRIVACY = {
   aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.23";
+const APP_VERSION = "2.24";
 const APP_VERSION_DATE = "16/12/2026";
 
 /* ---- Due indirizzi: clienti (/) e area riservata Titolare/Sviluppatore (/titolare) ----
@@ -1031,6 +1031,7 @@ const APP_SUMMARY = [
 ];
 
 const CHANGELOG = [
+  { version:"2.24", date:"16/12/2026", summary:"Lo Sviluppatore passa liberamente tra Cliente, Titolare e Sviluppatore.", changes:["Con accesso Sviluppatore compaiono le tre schede Cliente, Titolare e Sviluppatore: si cambia vista senza reinserire il PIN","Lo stato tecnico e l’invio dei QR sono nella scheda Sviluppatore","Dalla dashboard del Titolare il simbolo 🛠 in basso apre l’accesso Sviluppatore (serve il PIN)"] },
   { version:"2.23", date:"16/12/2026", summary:"Sezione Sviluppatore: invio dei QR (clienti e titolare) via WhatsApp.", changes:["Nuovi tasti QR clienti, QR titolare ed Entrambi: aprono il menu Condividi e inviano le immagini dei QR con i link","Il QR titolare porta all'indirizzo riservato /titolare; il PIN non viene mai incluso nel messaggio","Dal computer le immagini vengono salvate e si apre WhatsApp con il testo"] },
   { version:"2.22", date:"15/12/2026", summary:"Accesso separato: clienti da un lato, Titolare e Sviluppatore dall'altro.", changes:["Indirizzo clienti (quello del QR del listino): solo prenotazione, senza tasto Titolare e senza accesso Sviluppatore","Nuovo indirizzo riservato /titolare: PIN Titolare o, con il simbolo 🛠, PIN Sviluppatore; ci sono sempre le schede Cliente (per prenotare a mano) e Titolare, come prima, e si aprono con il PIN","La pagina riservata non viene indicizzata dai motori di ricerca","Nessuna richiesta al server dall'area riservata finché non si inserisce il PIN"] },
   { version:"2.21", date:"14/12/2026", summary:"Correzioni.", changes:["Il consenso alle promozioni resta finché non viene tolto (nuovo tasto in Rubrica)","Il badge NUOVA resta visibile finché il titolare è sulla pagina","Festività inserite fino al 2028, compreso il 4 ottobre"] },
@@ -1524,6 +1525,7 @@ let state = {
   appUnlocked: AREA === "staff" || !!storedAuth("client"),
   appPinError: false,
   devGateOpen: false,
+  devTab: false, // scheda Sviluppatore selezionata
   devPinError: false,
   devMode: (storedAuth("owner") || {}).role === "dev",
   showOldOnly: false,
@@ -1751,7 +1753,7 @@ async function loginServer(role, pin){
 // Sessione Titolare/Sviluppatore scaduta o non più valida: torna alla richiesta del PIN.
 function lockOwner(msg){
   memOwnerAuth = null;
-  state.ownerUnlocked = false; state.devMode = false;
+  state.ownerUnlocked = false; state.devMode = false; state.devTab = false; state.devGateOpen = false;
   state.ownerData = false;
   state.manualContacts = []; state.invitedLog = {};
   try { localStorage.removeItem(CONTACTS_STORAGE_KEY); localStorage.removeItem(INVITED_STORAGE_KEY); } catch(e) {}
@@ -2184,6 +2186,15 @@ function render(){
     renderClientView(main);
   } else {
     renderOwnerView(main);
+    // Entrato come Titolare: da qui si può passare allo Sviluppatore (con il suo PIN)
+    if(AREA === "staff" && state.ownerUnlocked && !state.devMode && !state.devGateOpen){
+      const dev = document.createElement("button");
+      dev.type = "button"; dev.className = "link-btn"; dev.textContent = "🛠";
+      dev.setAttribute("aria-label", "Accesso Sviluppatore");
+      dev.style.cssText = "display:block;margin:16px auto;opacity:.45;font-size:18px;";
+      dev.onclick = () => { state.devGateOpen = true; render(); window.scrollTo(0,0); };
+      main.appendChild(dev);
+    }
   }
   app.appendChild(main);
 
@@ -2238,7 +2249,11 @@ function render(){
 function renderHeader(){
   const header = document.createElement("header");
   // Clienti: solo "Aggiorna app". Area riservata: sempre Cliente / Aggiorna / Titolare (come prima); entrambe le schede chiedono il PIN Titolare.
-  const tabs = (AREA === "staff")
+  const isDev = AREA === "staff" && state.ownerUnlocked && state.devMode;
+  const current = (state.devTab && state.view === "titolare") ? "sviluppatore" : state.view;
+  const devTabs = [["cliente","Cliente"],["titolare","Titolare" + (unseenCount()>0 ? " · "+unseenCount() : "")],["sviluppatore","🛠️ Sviluppatore"]]
+    .map(([v,label]) => `<button type="button" data-v="${v}" class="${current===v?'active':''}">${label}</button>`).join("");
+  const tabs = isDev ? devTabs : (AREA === "staff")
     ? `<button data-v="cliente" class="${state.view==='cliente'?'active':''}">Cliente</button>
       <button type="button" id="updBtn">🔄 Aggiorna app</button>
       <button data-v="titolare" class="${state.view==='titolare'?'active':''}">Titolare ${unseenCount()>0 ? '· '+unseenCount() : ''}</button>`
@@ -2254,12 +2269,15 @@ function renderHeader(){
     <div class="segmented" id="segmented">
       ${tabs}
     </div>
+    ${isDev ? '<div class="segmented"><button type="button" id="updBtn">🔄 Aggiorna app</button></div>' : ''}
   `;
   const upd = header.querySelector("#updBtn");
   upd.onclick = () => updateApp(upd);
   header.querySelectorAll("#segmented button[data-v]").forEach(btn=>{
     btn.onclick = () => {
-      state.view = btn.dataset.v;
+      state.devTab = btn.dataset.v === "sviluppatore";
+      state.view = state.devTab ? "titolare" : btn.dataset.v;
+      state.devGateOpen = false; state.devPinError = false;
       state.selectedSlot = null;
       render();
     };
@@ -3640,8 +3658,9 @@ function renderOwnerView(main){
     renderPinScreen(main);
     return;
   }
+  if(state.devGateOpen && !state.devMode){ renderDevGate(main); return; }
 
-  if(state.devMode){
+  if(state.devMode && state.devTab){
     const devBox = document.createElement("div");
     devBox.className = "confirm-detail";
     devBox.style.borderColor = "var(--gold)";
@@ -3655,6 +3674,7 @@ function renderOwnerView(main){
     `;
     devBox.appendChild(buildQrWhatsAppPanel());
     main.appendChild(devBox);
+    return; // la scheda Sviluppatore non segna le prenotazioni come lette
   }
 
   if(!state.ownerData || state.offlineMode){
@@ -3908,7 +3928,7 @@ function renderDevGate(app){
       const r = await loginServer("dev", field.value);
       if(r.ok){
         state.appUnlocked = true; state.ownerUnlocked = true; state.devMode = true;
-        state.devGateOpen = false; state.devPinError = false; state.view = "titolare";
+        state.devGateOpen = false; state.devPinError = false; state.view = "titolare"; state.devTab = true;
         if(!state.ownerData) state.bookings = [];
         render(); refreshAll();
       } else {

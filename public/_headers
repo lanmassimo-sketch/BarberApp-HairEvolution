@@ -1,6 +1,1 @@
-/titolare
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
-/titolare/
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
+# Nessuna regola: le intestazioni di /titolare sono impostate da functions/titolare/[[path]].js

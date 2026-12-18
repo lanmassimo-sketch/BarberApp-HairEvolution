@@ -64,15 +64,15 @@
   #xmasBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(52px, calc(50% - 180px));z-index:50;width:34px;height:34px;border-radius:50%;border:1px solid rgba(184,145,47,.7);background:rgba(28,28,28,.55);color:#f6f1e7;font-size:16px;line-height:1;cursor:pointer;display:none;padding:0}
   #xmasBtn.on{display:block}
   #xmasBtn.active{background:#b8912f}
-  #xmasDecor{position:fixed;left:0;right:0;bottom:0;height:100px;pointer-events:none;z-index:40;overflow:hidden;display:none}
-  #xmasDecor.show{display:block}
-  #xmasDecor span{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
-  #xmasDecor .tree{left:10px;font-size:52px;animation:xmasGlow 1.4s ease-in-out infinite alternate}
-  #xmasDecor .tree.r{left:auto;right:10px;animation-delay:.6s}
-  #xmasDecor .deer{left:-70px;font-size:40px;animation:xmasRun 8s linear forwards}
+  #xmasDecor{position:absolute;top:calc(env(safe-area-inset-top,0px) + 50px);left:max(10px, calc(50% - 222px));z-index:40;display:none;align-items:flex-end;gap:2px;pointer-events:none}
+  #xmasDecor.show{display:flex}
+  #xmasDecor .tree{font-size:84px;line-height:1;animation:xmasGlow 1.4s ease-in-out infinite alternate}
+  #xmasDecor .tree.t2{animation-delay:.6s}
+  #xmasDecor .deer{font-size:46px;line-height:1;margin-bottom:6px;animation:xmasHop .7s ease-in-out infinite}
+  #xmasDecor .deer.d2{animation-delay:.35s}
   @keyframes xmasGlow{from{filter:drop-shadow(0 0 2px #ffd54a)}to{filter:drop-shadow(0 0 12px #ff5a5a)}}
-  @keyframes xmasRun{to{transform:translateX(calc(100vw + 140px))}}
-  @media (prefers-reduced-motion:reduce){#xmasDecor .tree{animation:none}#xmasDecor .deer{animation:none;left:calc(50% - 20px)}}
+  @keyframes xmasHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+  @media (prefers-reduced-motion:reduce){#xmasDecor .tree,#xmasDecor .deer{animation:none}}
   /* ---------- Header ---------- */
   header{
     background:var(--charcoal);
@@ -1008,7 +1008,7 @@ const PRIVACY = {
   aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.28";
+const APP_VERSION = "2.29";
 const APP_VERSION_DATE = "18/12/2026";
 
 /* ---- Due indirizzi: clienti (/) e area riservata Titolare/Sviluppatore (/titolare) ----
@@ -1053,6 +1053,9 @@ const APP_SUMMARY = [
 ];
 
 const CHANGELOG = [
+  { version:"2.29", date:"18/12/2026",
+    summary:"Renna e albero: alberi più grandi e due renne che saltellano.",
+    changes:["Gli alberi sono più grandi e le renne sono due, ferme sul posto e saltellanti","La scena compare poco sotto i tasti \ud83d\udd14 e \ud83c\udf84, in alto a sinistra, per 10 secondi","Solo app: il server non cambia"] },
   { version:"2.28", date:"18/12/2026",
     summary:"Tasto renna e albero.",
     changes:["Dall\u20198 dicembre al 6 gennaio, accanto al \ud83d\udd14 compare il tasto \ud83c\udf84: al tocco appaiono per 10 secondi due alberi luminosi e una renna che attraversa lo schermo, un secondo tocco li toglie","Non blocca i tasti dell\u2019app e con il movimento ridotto del telefono la renna resta ferma","Solo app: il server non cambia"] },
@@ -4116,7 +4119,7 @@ function renderPinScreen(main){
 })();
 
 /* ================= RENNA E ALBERO ================= */
-// Tasto 🎄 accanto al 🔔 (8 dicembre – 6 gennaio): al tocco compaiono per 10 secondi due alberi e una renna che attraversa lo schermo.
+// Tasto 🎄 accanto al 🔔 (8 dicembre – 6 gennaio): al tocco compaiono per 10 secondi, poco sotto i due tasti, due alberi e due renne che saltellano.
 (function(){
   const btn = document.createElement("button");
   btn.id = "xmasBtn"; btn.type = "button"; btn.textContent = "\uD83C\uDF84";
@@ -4126,7 +4129,7 @@ function renderPinScreen(main){
   document.body.appendChild(btn);
   const box = document.createElement("div");
   box.id = "xmasDecor"; box.setAttribute("aria-hidden", "true");
-  box.innerHTML = '<span class="tree">\uD83C\uDF84</span><span class="tree r">\uD83C\uDF84</span><span class="deer">\uD83E\uDD8C</span>';
+  box.innerHTML = '<span class="tree">\uD83C\uDF84</span><span class="deer">\uD83E\uDD8C</span><span class="deer d2">\uD83E\uDD8C</span><span class="tree t2">\uD83C\uDF84</span>';
   document.body.appendChild(box);
   let timer = null;
   function hide(){ if(timer){ clearTimeout(timer); timer = null; } box.classList.remove("show"); btn.classList.remove("active"); }

@@ -56,6 +56,23 @@
     display:flex;
     flex-direction:column;
   }
+  /* Jingle delle festività (8 dicembre – 6 gennaio) */
+  #jingleBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(10px, calc(50% - 222px));z-index:50;width:34px;height:34px;border-radius:50%;border:1px solid rgba(184,145,47,.7);background:rgba(28,28,28,.55);color:#f6f1e7;font-size:16px;line-height:1;cursor:pointer;display:none;padding:0}
+  #jingleBtn.on{display:block}
+  #jingleBtn.playing{background:#b8912f;color:#1c1c1c}
+  /* Renna e albero (8 dicembre – 6 gennaio) */
+  #xmasBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(52px, calc(50% - 180px));z-index:50;width:34px;height:34px;border-radius:50%;border:1px solid rgba(184,145,47,.7);background:rgba(28,28,28,.55);color:#f6f1e7;font-size:16px;line-height:1;cursor:pointer;display:none;padding:0}
+  #xmasBtn.on{display:block}
+  #xmasBtn.active{background:#b8912f}
+  #xmasDecor{position:fixed;left:0;right:0;bottom:0;height:100px;pointer-events:none;z-index:40;overflow:hidden;display:none}
+  #xmasDecor.show{display:block}
+  #xmasDecor span{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+  #xmasDecor .tree{left:10px;font-size:52px;animation:xmasGlow 1.4s ease-in-out infinite alternate}
+  #xmasDecor .tree.r{left:auto;right:10px;animation-delay:.6s}
+  #xmasDecor .deer{left:-70px;font-size:40px;animation:xmasRun 8s linear forwards}
+  @keyframes xmasGlow{from{filter:drop-shadow(0 0 2px #ffd54a)}to{filter:drop-shadow(0 0 12px #ff5a5a)}}
+  @keyframes xmasRun{to{transform:translateX(calc(100vw + 140px))}}
+  @media (prefers-reduced-motion:reduce){#xmasDecor .tree{animation:none}#xmasDecor .deer{animation:none;left:calc(50% - 20px)}}
   /* ---------- Header ---------- */
   header{
     background:var(--charcoal);
@@ -991,7 +1008,7 @@ const PRIVACY = {
   aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.26";
+const APP_VERSION = "2.28";
 const APP_VERSION_DATE = "18/12/2026";
 
 /* ---- Due indirizzi: clienti (/) e area riservata Titolare/Sviluppatore (/titolare) ----
@@ -1036,6 +1053,12 @@ const APP_SUMMARY = [
 ];
 
 const CHANGELOG = [
+  { version:"2.28", date:"18/12/2026",
+    summary:"Tasto renna e albero.",
+    changes:["Dall\u20198 dicembre al 6 gennaio, accanto al \ud83d\udd14 compare il tasto \ud83c\udf84: al tocco appaiono per 10 secondi due alberi luminosi e una renna che attraversa lo schermo, un secondo tocco li toglie","Non blocca i tasti dell\u2019app e con il movimento ridotto del telefono la renna resta ferma","Solo app: il server non cambia"] },
+  { version:"2.27", date:"18/12/2026",
+    summary:"Jingle delle festività.",
+    changes:["In alto a sinistra compare, dall\u20198 dicembre al 6 gennaio, il tasto \ud83d\udd14: al tocco suona un jingle natalizio, un secondo tocco lo ferma","La melodia è generata dal telefono, senza file audio, e non parte mai da sola"] },
   { version:"2.26", date:"18/12/2026",
     summary:"Orari effettivi: le prenotazioni occupano la durata reale del servizio.",
     changes:["Gli orari proposti partono dall\u2019ora esatta in cui finisce l\u2019appuntamento precedente (es. dopo 09:00–09:35 il primo libero è 09:35)","Viene proposto anche l\u2019orario che termina quando inizia l\u2019appuntamento successivo","Gli orari occupati mostrano inizio e fine","Il server controlla le sovrapposizioni sulla durata reale e accetta orari su multipli di 5 minuti","Pubblicare insieme app e server (functions/_lib/shop.js)"] },
@@ -4041,6 +4064,75 @@ function renderPinScreen(main){
   wrap.querySelector("#devLinkOwner").onclick = () => { state.devGateOpen = true; render(); };
   field.onkeydown = (e) => { if(e.key==="Enter") tryUnlock(); };
 }
+
+/* ================= JINGLE DELLE FESTIVITÀ ================= */
+// Melodia "Jingle Bells" (brano di pubblico dominio) generata dal browser: nessun file audio.
+// Il tasto in alto a sinistra compare dall'8 dicembre al 6 gennaio e suona solo al tocco.
+(function(){
+  const btn = document.createElement("button");
+  btn.id = "jingleBtn"; btn.type = "button"; btn.textContent = "\uD83D\uDD14";
+  btn.setAttribute("aria-label", "Jingle delle festività");
+  const mmdd = romeNow().key.slice(5);
+  if(mmdd >= "12-08" || mmdd <= "01-06") btn.classList.add("on");
+  document.body.appendChild(btn);
+
+  const F = { C:261.63, D:293.66, E:329.63, F:349.23, G:392.0 };
+  const A = [["E",1],["E",1],["E",2],["E",1],["E",1],["E",2],["E",1],["G",1],["C",1.5],["D",.5],["E",4]];
+  const SONG = [].concat(A,
+    [["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],["E",1],["D",1],["D",1],["E",1],["D",2],["G",2]],
+    A,
+    [["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],["G",1],["G",1],["F",1],["D",1],["C",4]]);
+  const BEAT = 0.4; // secondi per quarto
+  let ctx = null, timer = null;
+
+  function stop(){
+    if(timer){ clearTimeout(timer); timer = null; }
+    if(ctx){ try { ctx.close(); } catch(e) {} ctx = null; }
+    btn.classList.remove("playing"); btn.textContent = "\uD83D\uDD14";
+  }
+  function play(){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    ctx = new AC();
+    const master = ctx.createGain(); master.gain.value = 0.16; master.connect(ctx.destination);
+    let t = ctx.currentTime + 0.05;
+    for(const [n, b] of SONG){
+      const d = b * BEAT;
+      [[1, "triangle", 1], [2, "sine", 0.3]].forEach(([mul, type, vol]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.value = F[n] * mul;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.95);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + d);
+      });
+      t += d;
+    }
+    btn.classList.add("playing"); btn.textContent = "\u23F9";
+    timer = setTimeout(stop, (t - ctx.currentTime) * 1000 + 300);
+  }
+  btn.onclick = () => { if(timer) stop(); else play(); };
+  document.addEventListener("visibilitychange", () => { if(document.hidden) stop(); });
+})();
+
+/* ================= RENNA E ALBERO ================= */
+// Tasto 🎄 accanto al 🔔 (8 dicembre – 6 gennaio): al tocco compaiono per 10 secondi due alberi e una renna che attraversa lo schermo.
+(function(){
+  const btn = document.createElement("button");
+  btn.id = "xmasBtn"; btn.type = "button"; btn.textContent = "\uD83C\uDF84";
+  btn.setAttribute("aria-label", "Renna e albero di Natale");
+  const mmdd = romeNow().key.slice(5);
+  if(mmdd >= "12-08" || mmdd <= "01-06") btn.classList.add("on");
+  document.body.appendChild(btn);
+  const box = document.createElement("div");
+  box.id = "xmasDecor"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = '<span class="tree">\uD83C\uDF84</span><span class="tree r">\uD83C\uDF84</span><span class="deer">\uD83E\uDD8C</span>';
+  document.body.appendChild(box);
+  let timer = null;
+  function hide(){ if(timer){ clearTimeout(timer); timer = null; } box.classList.remove("show"); btn.classList.remove("active"); }
+  function show(){ box.classList.remove("show"); void box.offsetWidth; box.classList.add("show"); btn.classList.add("active"); timer = setTimeout(hide, 10000); }
+  btn.onclick = () => { if(timer) hide(); else show(); };
+})();
 
 render();
 if(state.appUnlocked && (AREA !== "staff" || state.ownerUnlocked)){

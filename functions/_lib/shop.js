@@ -96,7 +96,7 @@ export function validateBooking(input) {
   const tm = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
   if (!tm) return { error: "Orario non valido" };
   const start = +tm[1] * 60 + +tm[2];
-  if (start % 15 !== 0) return { error: "Orario non valido" };
+  if (start % 5 !== 0) return { error: "Orario non valido" };
   const win = WINDOWS.find(([a, b]) => start >= a && start < b);
   if (!win || start + dur > win[1] + GRACE_MIN) return { error: "Orario fuori dall'apertura del negozio" };
   if (diffDays === 0 && start <= t.h * 60 + t.mi) return { error: "Orario già passato" };
@@ -109,9 +109,8 @@ export function overlaps(existing, date, start, dur, ownId) {
     if (b.id === ownId || b.status === "cancelled" || b.date !== date) return false;
     const bm = /^(\d{2}):(\d{2})$/.exec(b.time || ""); if (!bm) return false;
     const bs = +bm[1] * 60 + +bm[2];
-    const blocked = Math.max(15, Math.floor((Object.hasOwn(SERVICES, b.serviceId) ? SERVICES[b.serviceId] : 30) / 15) * 15);
+    const blocked = Object.hasOwn(SERVICES, b.serviceId) ? SERVICES[b.serviceId] : 30;  // durata reale
     // stessa tolleranza anche per la nuova prenotazione
-    const newBlocked = Math.max(15, Math.floor(dur / 15) * 15);
-    return start < bs + blocked && start + newBlocked > bs;
+    return start < bs + blocked && start + dur > bs;
   });
 }

@@ -910,6 +910,11 @@
     cursor:pointer;
     text-decoration:underline;
   }
+  .t-start,.t-end{display:inline-block;font-weight:800;padding:1px 7px;border-radius:6px;font-variant-numeric:tabular-nums;}
+  .t-start{background:var(--sage-light);color:var(--sage);}
+  .t-end{background:var(--oxblood-light);color:var(--oxblood);}
+  .t-arrow{margin:0 5px;color:var(--grey-light);font-weight:700;}
+  .booking-card.cancelled .t-start,.booking-card.cancelled .t-end{background:#eee;color:var(--grey-light);}
 </style>
 </head>
 <body>
@@ -986,8 +991,8 @@ const PRIVACY = {
   aggiornata: "10/12/2026"
 };
 
-const APP_VERSION = "2.24";
-const APP_VERSION_DATE = "16/12/2026";
+const APP_VERSION = "2.26";
+const APP_VERSION_DATE = "18/12/2026";
 
 /* ---- Due indirizzi: clienti (/) e area riservata Titolare/Sviluppatore (/titolare) ----
    Chi apre il QR del listino vede solo la prenotazione: niente tasto Titolare, niente accesso Sviluppatore.
@@ -1021,7 +1026,7 @@ const APP_SUMMARY = [
   { title:"Privacy e promozioni", text:"Nel modulo di prenotazione c'è il link all'informativa privacy, aperta dentro l'app. Oltre alla casella obbligatoria per la prenotazione, c'è una seconda casella facoltativa e non preselezionata per ricevere inviti e promozioni su WhatsApp. In Rubrica Clienti il pulsante \"Invita\" è attivo solo per chi ha dato questo consenso; per gli altri compare \"Senza consenso promozioni\". Per i clienti aggiunti a mano, il titolare spunta la casella solo se il cliente ha acconsentito." },
   { title:"Giorni disponibili", text:"L'app mostra i prossimi 14 giorni prenotabili. I giorni chiusi (domenica, lunedì, festività dal 2026 al 2028 e la festa patronale del 22 ottobre) restano visibili ma in grigio e non selezionabili." },
   { title:"Orari di apertura", text:"Mattina 9:00–12:30, pomeriggio 15:00–19:00. È concesso un margine extra di 30 minuti oltre la chiusura ufficiale, per non perdere l'ultimo cliente della fascia." },
-  { title:"Slot occupati", text:"Ogni prenotazione blocca un numero di slot da 15 minuti, arrotondato per difetto rispetto alla durata reale del servizio, con un minimo di 15 minuti bloccati anche per i servizi più brevi." },
+  { title:"Slot occupati", text:"Ogni prenotazione occupa la durata reale del servizio (es. 10:00 → 10:35). Gli orari proposti partono dall'apertura e dall'ora esatta in cui finisce ogni appuntamento, poi ogni 15 minuti; viene proposto anche l'orario che termina quando inizia l'appuntamento successivo. Gli orari occupati compaiono con inizio e fine (es. 09:00–09:35)." },
   { title:"Alla conferma", text:"Servizio e orario selezionati si azzerano automaticamente dopo ogni prenotazione, così non restano agganciati al tentativo successivo." },
   { title:"WhatsApp", text:"Il pulsante di conferma apre una chat WhatsApp reale verso il numero del titolare — l'invio resta manuale, nessun messaggio parte da solo." },
   { title:"Disdetta della prenotazione", text:"Il cliente può disdire da solo dalla schermata di prenotazione, toccando \"Devi disdire una prenotazione?\": inserisce il numero di telefono usato, vede le sue prenotazioni future e ne annulla una dopo una conferma. È consentito fino a 1 ora prima dell'appuntamento; oltre, l'app invita a chiamare il negozio. Lo slot torna subito libero." },
@@ -1031,6 +1036,12 @@ const APP_SUMMARY = [
 ];
 
 const CHANGELOG = [
+  { version:"2.26", date:"18/12/2026",
+    summary:"Orari effettivi: le prenotazioni occupano la durata reale del servizio.",
+    changes:["Gli orari proposti partono dall\u2019ora esatta in cui finisce l\u2019appuntamento precedente (es. dopo 09:00–09:35 il primo libero è 09:35)","Viene proposto anche l\u2019orario che termina quando inizia l\u2019appuntamento successivo","Gli orari occupati mostrano inizio e fine","Il server controlla le sovrapposizioni sulla durata reale e accetta orari su multipli di 5 minuti","Pubblicare insieme app e server (functions/_lib/shop.js)"] },
+  { version:"2.25", date:"18/12/2026",
+    summary:"Orari reali dei servizi: ora di inizio e di fine evidenziate.",
+    changes:["Riepilogo, conferma, disdetta, schede del Titolare e promemoria di domani mostrano inizio e fine (es. 10:00 \u2192 10:35), calcolati con la durata reale del servizio","Inizio in verde, fine in rosso scuro","Il messaggio WhatsApp al negozio indica dalle ... alle ...","Nessuna modifica al server: gli slot restano a blocchi da 15 minuti"]},
   { version:"2.24", date:"16/12/2026", summary:"Lo Sviluppatore passa liberamente tra Cliente, Titolare e Sviluppatore.", changes:["Con accesso Sviluppatore compaiono le tre schede Cliente, Titolare e Sviluppatore: si cambia vista senza reinserire il PIN","Lo stato tecnico e l’invio dei QR sono nella scheda Sviluppatore","Dalla dashboard del Titolare il simbolo 🛠 in basso apre l’accesso Sviluppatore (serve il PIN)"] },
   { version:"2.23", date:"16/12/2026", summary:"Sezione Sviluppatore: invio dei QR (clienti e titolare) via WhatsApp.", changes:["Nuovi tasti QR clienti, QR titolare ed Entrambi: aprono il menu Condividi e inviano le immagini dei QR con i link","Il QR titolare porta all'indirizzo riservato /titolare; il PIN non viene mai incluso nel messaggio","Dal computer le immagini vengono salvate e si apre WhatsApp con il testo"] },
   { version:"2.22", date:"15/12/2026", summary:"Accesso separato: clienti da un lato, Titolare e Sviluppatore dall'altro.", changes:["Indirizzo clienti (quello del QR del listino): solo prenotazione, senza tasto Titolare e senza accesso Sviluppatore","Nuovo indirizzo riservato /titolare: PIN Titolare o, con il simbolo 🛠, PIN Sviluppatore; ci sono sempre le schede Cliente (per prenotare a mano) e Titolare, come prima, e si aprono con il PIN","La pagina riservata non viene indicizzata dai motori di ricerca","Nessuna richiesta al server dall'area riservata finché non si inserisce il PIN"] },
@@ -1645,6 +1656,12 @@ function minutesToSlot(min){
   const h = Math.floor(min/60), m = min%60;
   return pad(h)+":"+pad(m);
 }
+// Orario reale di fine = inizio + durata reale del servizio (non arrotondata alla griglia da 15 minuti)
+function endTimeOf(start, dur){ return minutesToSlot(slotToMinutes(start) + (dur||0)); }
+function timeRangeHTML(start, dur){
+  if(!dur) return `<span class="t-start">${start}</span>`;
+  return `<span class="t-start">${start}</span><span class="t-arrow">\u2192</span><span class="t-end">${endTimeOf(start, dur)}</span>`;
+}
 
 // Closing boundaries, with a 30-minute grace margin for the last booking of each window
 const MORNING_START = 9*60;      // 9:00
@@ -1709,20 +1726,12 @@ function canFit(dateStr, startSlot, durMin){
   }
   if(endMin > windowCloseGrace) return false;
 
-  // Must not overlap any existing booking that day.
-  // Each booking blocks a whole number of 15-minute grid slots: the
-  // duration is rounded down to the nearest 15 minutes, with a 15-minute
-  // minimum (so even a 5-min service always blocks at least one slot).
+  // Nessuna sovrapposizione con le altre prenotazioni del giorno, sulle durate reali.
   const dayBookings = state.bookings.filter(b => b.date === dateStr && b.status !== "cancelled");
   for(const b of dayBookings){
     const svc = ALL_SERVICES.find(s=>s.id===b.serviceId);
-    const bStart = slotToMinutes(b.time);
-    const bDur = svc ? svc.dur : 30;
-    const blockedMin = Math.max(15, Math.floor(bDur/15)*15);
-    const bEndRounded = bStart + blockedMin;
-    // stessa tolleranza anche per la nuova prenotazione
-    const newBlocked = Math.max(15, Math.floor(durMin/15)*15);
-    if(startMin < bEndRounded && startMin + newBlocked > bStart) return false;
+    const bStart = slotToMinutes(b.time), bDur = svc ? svc.dur : 30;
+    if(startMin < bStart + bDur && endMin > bStart) return false;
   }
   return true;
 }
@@ -1958,6 +1967,33 @@ async function syncBreaks(keys){
 }
 
 // Controlla se un dato slot (HH:MM) cade dentro una pausa attiva.
+// Orari sulle durate effettive (dalla v2.26). Si parte dall'apertura e, dopo ogni appuntamento,
+// dall'ora esatta in cui finisce; nel tempo libero si propone un orario ogni 15 minuti,
+// più quello che termina proprio quando inizia l'appuntamento successivo.
+function effectiveSlots(dateStr, dur, open, close){
+  const blocks = state.bookings.filter(b => b.date === dateStr && b.status !== "cancelled").map(b => {
+    const svc = ALL_SERVICES.find(x => x.id === b.serviceId), from = slotToMinutes(b.time);
+    return { from, to: from + (svc ? svc.dur : 30) };
+  });
+  for(const k of ["morning","afternoon"]){
+    const p = state.breaks[k];
+    if(p && p.enabled) blocks.push({ from: slotToMinutes(p.start), to: slotToMinutes(p.end), pause: true });
+  }
+  const out = []; let t = open;
+  const free = m => out.push({ time: minutesToSlot(m) });
+  for(const b of blocks.filter(b => b.to > open && b.from < close).sort((x,y) => x.from - y.from)){
+    const start = t; let last = -1;
+    // una pausa blocca solo gli orari che iniziano al suo interno
+    while(b.pause ? t < b.from : t + dur <= b.from){ free(t); last = t; t += 15; }
+    const tight = b.from - dur;
+    if(!b.pause && tight >= start && tight > last) free(tight);
+    out.push({ time: minutesToSlot(b.from), label: minutesToSlot(b.from) + "–" + minutesToSlot(b.to), pause: b.pause });
+    t = Math.max(start, b.to);
+  }
+  while(t < close && t + dur <= close + 30){ free(t); t += 15; }
+  return out;
+}
+
 function isSlotOnBreak(slot){
   const min = slotToMinutes(slot);
   for(const key of ["morning","afternoon"]){
@@ -2365,16 +2401,16 @@ function renderClientView(main){
     timeSection.innerHTML += `<div class="empty-note">Seleziona prima un servizio per vedere gli orari disponibili.</div>`;
   } else {
     const svc = ALL_SERVICES.find(s=>s.id===state.selectedService);
-    const allSlots = slotsForDate();
-    const morningSlots = allSlots.filter(s => slotToMinutes(s) < 13*60);
-    const afternoonSlots = allSlots.filter(s => slotToMinutes(s) >= 13*60);
+    const morningSlots = effectiveSlots(state.selectedDate, svc.dur, MORNING_START, MORNING_CLOSE);
+    const afternoonSlots = effectiveSlots(state.selectedDate, svc.dur, EVENING_START, EVENING_CLOSE);
 
     const buildGrid = (slotList) => {
       const grid = document.createElement("div");
       grid.className = "slot-grid";
-      slotList.forEach(slot=>{
-        const onBreak = isSlotOnBreak(slot);
-        const fits = canFit(state.selectedDate, slot, svc.dur) && !onBreak;
+      slotList.forEach(item=>{
+        const slot = item.time;
+        const onBreak = item.pause || (!item.label && isSlotOnBreak(slot));
+        const fits = !item.label && canFit(state.selectedDate, slot, svc.dur) && !onBreak;
         const busy = !fits;
         const el = document.createElement("div");
         let cls = "free";
@@ -2382,7 +2418,8 @@ function renderClientView(main){
         else if(onBreak) cls = "pausa";
         else if(busy) cls = "busy";
         el.className = "slot " + cls;
-        el.textContent = onBreak ? "Pausa" : slot;
+        el.textContent = onBreak ? "Pausa" : (item.label || slot);
+        if(item.label && !onBreak) el.style.fontSize = "11px";
         if(!busy){
           el.onclick = () => { state.selectedSlot = slot; render(); };
         }
@@ -2428,7 +2465,7 @@ function renderClientView(main){
   bar.innerHTML = `
     <div class="sum-text">
       ${svc ? `<b>${svc.name}</b><br>${fmtEUR(svc.price)} · ${svc.dur} min` : "Nessun servizio selezionato"}
-      ${state.selectedSlot ? `<br>${formatDateLong(dObj)} ore <b>${state.selectedSlot}</b>` : ""}
+      ${state.selectedSlot ? `<br>${formatDateLong(dObj)} · <span class="time-range">${timeRangeHTML(state.selectedSlot, svc ? svc.dur : 0)}</span>` : ""}
     </div>
     <button class="btn-primary" id="bookBtn" ${canBook?"":"disabled"}>Prenota</button>
   `;
@@ -2595,7 +2632,7 @@ function renderConfirmOverlay(booking){
       <h3>Prenotazione confermata</h3>
       <div class="confirm-detail">
         <div><b>${svc.name}</b></div>
-        <div>${formatDateLong(dObj)} ore <b>${booking.time}</b></div>
+        <div>${formatDateLong(dObj)} · ${timeRangeHTML(booking.time, svc.dur)}</div>
         <div>${fmtEUR(svc.price)} · ${svc.dur} min</div>
         <div>${esc(booking.name)} · ${esc(booking.phone)}</div>
       </div>
@@ -2613,7 +2650,7 @@ function renderConfirmOverlay(booking){
   app.appendChild(overlay);
 
   const msg = encodeURIComponent(
-    `Ciao! Ho prenotato: ${svc.name} il ${formatDateLong(dObj)} alle ${booking.time}. Nome: ${booking.name}, Tel: ${booking.phone}`
+    `Ciao! Ho prenotato: ${svc.name} il ${formatDateLong(dObj)} dalle ${booking.time} alle ${endTimeOf(booking.time, svc.dur)}. Nome: ${booking.name}, Tel: ${booking.phone}`
   );
   sheet.querySelector("#waBtn").href = `https://wa.me/${SHOP.ownerPhone}?text=${msg}`;
 
@@ -2676,7 +2713,7 @@ function buildTomorrowPanel(){
       const msg = encodeURIComponent(`Ciao ${b.name.split(" ")[0]}! Ti ricordiamo il tuo appuntamento da HairEvolution domani ${formatDateLong(tm)} alle ${b.time}${svc ? " ("+svc.name+")" : ""}. Se non puoi venire, puoi disdire dall'app: ${SHOP.bookingLink}. A presto!`);
       const row = document.createElement("div");
       row.className = "tomorrow-row";
-      row.innerHTML = `<div><b>${b.time}</b> · ${esc(b.name)}<br><span style="color:var(--grey-light);font-size:12px;">${svc ? svc.name : ""}</span></div>
+      row.innerHTML = `<div>${timeRangeHTML(b.time, svc ? svc.dur : 0)} · ${esc(b.name)}<br><span style="color:var(--grey-light);font-size:12px;">${svc ? svc.name : ""}</span></div>
         ${reminded[b.id] ? '<div class="tomorrow-done">✓ Ricordato</div>' : `<a class="icon-btn" target="_blank" rel="noopener" href="https://wa.me/${toWhatsappNumber(b.phone)}?text=${msg}">Ricorda</a>`}`;
       const link = row.querySelector("a.icon-btn");
       if(link) link.addEventListener("click", () => { markReminded(b.id); setTimeout(render, 400); });
@@ -3389,7 +3426,7 @@ function renderCancelSheet(){
         <h3>Prenotazione disdetta</h3>
         <div class="confirm-detail">
           <div><b>${svc ? svc.name : ""}</b></div>
-          <div>${formatDateLong(dObj)} ore <b>${b.time}</b></div>
+          <div>${formatDateLong(dObj)} · ${timeRangeHTML(b.time, svc ? svc.dur : 0)}</div>
         </div>
         <a class="wa-btn" id="waCancelBtn" target="_blank" rel="noopener">Avvisa il negozio su WhatsApp</a>
         <button class="link-btn" id="closeCancel">Chiudi</button>
@@ -3421,7 +3458,7 @@ function renderCancelSheet(){
         } else {
           action = `<button class="btn-primary cancel-ask" data-id="${b.id}" style="background:var(--oxblood);">Disdici</button>`;
         }
-        return `<div class="cancel-item"><div><b>${svc ? svc.name : ""}</b><br>${formatDateLong(dObj)} ore ${b.time}</div>${action}</div>`;
+        return `<div class="cancel-item"><div><b>${svc ? svc.name : ""}</b><br>${formatDateLong(dObj)} · ${timeRangeHTML(b.time, svc ? svc.dur : 0)}</div>${action}</div>`;
       }).join("");
     }
   }
@@ -3719,7 +3756,7 @@ function renderOwnerView(main){
       <div class="b-top">
         <div>
           <div class="b-date">${DOW[dObj.getDay()]} ${formatDateLong(dObj)}</div>
-          <div class="b-time">${b.time}</div>
+          <div class="b-time">${timeRangeHTML(b.time, svc.dur)}</div>
         </div>
         ${cancelled ? '<div class="badge-cancel">DISDETTA</div>' : (!b.seenByOwner || freshIds.has(b.id) ? '<div class="badge-new">NUOVA</div>' : '')}
       </div>
